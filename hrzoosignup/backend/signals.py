@@ -3,7 +3,7 @@ from backend import models
 from backend.caching import invalidation
 from backend.utils.gen_username import gen_username
 from django.conf import settings
-from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
+from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 import logging
 
@@ -58,26 +58,6 @@ _MODEL_EVENTS = {
 }
 
 
-def _affected_accounts(sender, instance):
-    if sender in (models.Role, models.State, models.ProjectType):
-        return tuple(models.User.objects.values_list('username', flat=True))
-    if sender is models.User:
-        if instance.pk is None:
-            return (instance.username,)
-        project_ids = set()
-        for model in (models.UserProject, models.ResourceUsage):
-            project_ids.update(model.objects.filter(
-                user_id=instance.pk).values_list('project_id', flat=True))
-        return (instance.username,) + invalidation.usage_accounts(
-            user_ids=(instance.pk,), project_ids=project_ids)
-    if sender is models.Project:
-        return invalidation.usage_accounts(project_ids=(instance.pk,))
-    if sender is models.UserProject:
-        return invalidation.usage_accounts(
-            user_ids=(instance.user_id,), project_ids=(instance.project_id,))
-    return ()
-
-
 def _user_cache_changed(instance, update_fields):
     if instance._state.adding:
         return True
@@ -102,30 +82,16 @@ def _user_cache_changed(instance, update_fields):
     return bool(changed)
 
 
-def capture_cache_dependents(sender, instance, **kwargs):
-    # Instances can be saved repeatedly and later deleted; never reuse the
-    # dependency snapshot or change decision from an earlier save.
-    instance._cache_usage_accounts = ()
+@receiver(pre_save, sender=settings.AUTH_USER_MODEL,
+          dispatch_uid='backend.cache_capture.backend.User')
+def capture_user_cache_change(sender, instance, **kwargs):
     if kwargs.get('raw'):
         return
-
-    if sender is models.User:
-        instance._cache_user_changed = kwargs.get('signal') is not pre_save
-        if not instance._cache_user_changed:
-            instance._cache_user_changed = _user_cache_changed(
-                instance, kwargs.get('update_fields'))
-        if not instance._cache_user_changed:
-            cache_logger.debug('Cache invalidation skipped: model=User unchanged profile or authentication-only save')
-            return
-
-    accounts = set()
-    if (kwargs.get('signal') is pre_save and instance.pk
-            and sender in (models.User, models.UserProject)):
-        previous = sender.objects.filter(pk=instance.pk).first()
-        if previous is not None:
-            accounts.update(_affected_accounts(sender, previous))
-    accounts.update(_affected_accounts(sender, instance))
-    instance._cache_usage_accounts = tuple(accounts)
+    # Recompute on every save; the same instance may be saved repeatedly.
+    instance._cache_user_changed = _user_cache_changed(
+        instance, kwargs.get('update_fields'))
+    if not instance._cache_user_changed:
+        cache_logger.debug('Cache invalidation skipped: model=User unchanged profile or authentication-only save')
 
 
 def invalidate_model_responses(sender, instance, **kwargs):
@@ -139,17 +105,9 @@ def invalidate_model_responses(sender, instance, **kwargs):
                            sender.__name__, 'save' if kwargs.get('signal') is
                            post_save else 'delete')
         event()
-    accounts = getattr(instance, '_cache_usage_accounts', ())
-    if accounts:
-        cache_logger.debug('Usage cache invalidation triggered: model=%s accounts=%d',
-                           sender.__name__, len(accounts))
-        invalidation.usage_changed(accounts)
 
 
 for model in _MODEL_EVENTS:
-    for signal in (pre_save, pre_delete):
-        signal.connect(capture_cache_dependents, sender=model, weak=False,
-                       dispatch_uid=f'backend.cache_capture.{model._meta.label}')
     for signal in (post_save, post_delete):
         signal.connect(invalidate_model_responses, sender=model, weak=False,
                        dispatch_uid=f'backend.cache_invalidate.{model._meta.label}')

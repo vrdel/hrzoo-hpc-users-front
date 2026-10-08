@@ -39,14 +39,12 @@ class CacheLayerTests(TransactionTestCase):
         self.project()
         keys = self.warm_user_caches(user)
         with TemporaryDirectory() as directory, \
-                patch.object(store, 'delete_keys') as delete_keys, \
-                patch.object(invalidation, 'usage_accounts') as usage_accounts:
+                patch.object(store, 'delete_keys') as delete_keys:
             fixture = f'{directory}/fixture.json'
             call_command('dumpdata', 'backend.User', 'backend.Project',
                          output=fixture, stdout=StringIO())
             call_command('loaddata', fixture, stdout=StringIO())
             delete_keys.assert_not_called()
-            usage_accounts.assert_not_called()
         self.assertEqual(cache.get_many(keys), {key: ['warm'] for key in keys})
 
     def test_empty_values_and_none_are_hits(self):
@@ -93,7 +91,7 @@ class CacheLayerTests(TransactionTestCase):
                 with transaction.atomic():
                     invalidation.project_changed()
 
-    def test_rename_evicts_old_and_new_usage_on_commit(self):
+    def test_rename_preserves_old_and_new_usage(self):
         user = self.user('old')
         for account in ('old', 'new'):
             store.set(entries.USER_USAGE, ['stale'], account=account)
@@ -102,7 +100,7 @@ class CacheLayerTests(TransactionTestCase):
             user.save()
             self.assertEqual(cache.get(entries.USER_USAGE.key(account='old')), ['stale'])
         for account in ('old', 'new'):
-            self.assertIsNone(store.get(entries.USER_USAGE, account=account))
+            self.assertEqual(store.get(entries.USER_USAGE, account=account), ['stale'])
 
     def warm_user_caches(self, user):
         keys = list(invalidation.USER_ENTRIES) + [
@@ -136,9 +134,11 @@ class CacheLayerTests(TransactionTestCase):
         user.set_password('new-test-password')
         user.save(update_fields=['password'])
         self.assertEqual(cache.get_many(keys), {key: ['warm'] for key in keys})
-        # Deletion after an unchanged save still invalidates all dependent data.
+        # Deletion still invalidates shared lists while preserving usage snapshots.
         user.delete()
-        self.assertEqual(cache.get_many(keys), {})
+        self.assertEqual(cache.get_many(keys), {
+            key: ['warm'] for key in keys if key.startswith('usage:')
+        })
 
     def test_only_persisted_profile_changes_invalidate_caches(self):
         from django.utils import timezone
@@ -149,13 +149,17 @@ class CacheLayerTests(TransactionTestCase):
         user.save(update_fields=['last_login'])
         self.assertEqual(cache.get_many(keys), {key: ['warm'] for key in keys})
         user.save(update_fields=['first_name'])
-        self.assertEqual(cache.get_many(keys), {})
+        self.assertEqual(cache.get_many(keys), {
+            key: ['warm'] for key in keys if key.startswith('usage:')
+        })
         for field in ('person_institution', 'is_staff', 'is_active'):
             keys = self.warm_user_caches(user)
             setattr(user, field, 'New institute' if field == 'person_institution'
                     else not getattr(user, field))
             user.save()
-            self.assertEqual(cache.get_many(keys), {})
+            self.assertEqual(cache.get_many(keys), {
+                key: ['warm'] for key in keys if key.startswith('usage:')
+            })
 
     def test_reading_unchanged_croris_project_preserves_shared_caches(self):
         user = self.user()
@@ -179,13 +183,14 @@ class CacheLayerTests(TransactionTestCase):
         self.assertEqual(project.croris_collaborators, collaborators)
         self.assertEqual(cache.get_many(keys), {
             entries.EXTERNAL_SSH_KEYS.key(): ['warm'], entries.STAFF_USERS.key(): ['warm'],
+            **{key: ['warm'] for key in keys if key.startswith('usage:')},
         })
 
         keys = self.warm_user_caches(user)
         self.assertEqual(Projects().get(request).status_code, 200)
         self.assertEqual(cache.get_many(keys), {key: ['warm'] for key in keys})
 
-    def test_membership_changes_refresh_project_response_and_usage(self):
+    def test_membership_changes_refresh_project_response_and_preserve_usage(self):
         user = self.user()
         project = self.project()
         role = models.Role.objects.create(name='lead')
@@ -197,9 +202,9 @@ class CacheLayerTests(TransactionTestCase):
         models.UserProject.objects.create(user=user, project=project, role=role)
         after = view.get(request, specific='all').data
         self.assertEqual(after[0]['users'][0]['username'], user.username)
-        self.assertIsNone(store.get(entries.PROJECT_USER_USAGE, account=user.username))
+        self.assertEqual(store.get(entries.PROJECT_USER_USAGE, account=user.username), ['old'])
 
-    def test_usage_requests_share_fills_and_rebuild_after_invalidation(self):
+    def test_usage_requests_share_fills_and_rebuild_after_manual_invalidation(self):
         user = self.user()
         other = self.user('other')
         project = self.project()
@@ -221,8 +226,10 @@ class CacheLayerTests(TransactionTestCase):
                         self.assertEqual(store.get(entry, account=user.username), result)
                         view().get(SimpleNamespace(user=other))
                         self.assertEqual(compute.call_count, 2)
-                        # A real usage write evicts this user's cached response.
+                        # Accounting writes preserve the snapshot until manual refresh.
                         models.ResourceUsage.objects.create(user=user, project=project)
+                        self.assertEqual(store.get(entry, account=user.username), result)
+                        store.delete(entry, account=user.username)
                         self.assertIsNone(store.get(entry, account=user.username))
                         self.assertEqual(view().get(request).data, result)
                         self.assertEqual(compute.call_count, 3)
@@ -236,13 +243,12 @@ class CacheLayerTests(TransactionTestCase):
             store.set(entry, {'private': True}, account=user.username)
         membership.delete()
         for entry in (entries.PROJECT_USAGE, entries.PROJECT_USER_USAGE):
-            self.assertIsNone(store.get(entry, account=user.username))
-            # Even a stale cache entry cannot bypass the permission check.
-            store.set(entry, {'private': True}, account=user.username)
+            self.assertEqual(store.get(entry, account=user.username), {'private': True})
+        # Preserved usage snapshots cannot bypass the live permission check.
         for view in (view_accounting.ProjectUsage, view_accounting.ProjectUsagePerUser):
             self.assertEqual(view().get(SimpleNamespace(user=user)).status_code, 401)
 
-    def test_admin_project_bulk_deletion_evicts_cascaded_data(self):
+    def test_admin_project_bulk_deletion_preserves_usage_snapshot(self):
         user = self.user()
         project = self.project()
         models.ResourceUsage.objects.create(user=user, project=project)
@@ -250,7 +256,7 @@ class CacheLayerTests(TransactionTestCase):
         store.set(entries.USER_USAGE, ['old'], account=user.username)
         ModelAdmin(models.Project, AdminSite()).delete_queryset(None, models.Project.objects.all())
         self.assertIsNone(store.get(entries.PROJECT_EXTENSIONS))
-        self.assertIsNone(store.get(entries.USER_USAGE, account=user.username))
+        self.assertEqual(store.get(entries.USER_USAGE, account=user.username), ['old'])
 
     def test_snapshot_approval_flags_follow_current_state(self):
         snapshot = {'projects_lead_info': [{'croris_id': 12, 'is_approved': False}],
@@ -349,7 +355,8 @@ class CacheLayerTests(TransactionTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(models.UserProject.objects.filter(pk=membership.pk).exists())
         self.assertTrue(models.UserProjectHistory.objects.filter(user=member, project=project).exists())
-        for key in (*invalidation.MEMBERSHIP_ENTRIES, entries.USER_USAGE.key(account=member.username)):
+        self.assertEqual(store.get(entries.USER_USAGE, account=member.username), ['warm'])
+        for key in invalidation.MEMBERSHIP_ENTRIES:
             self.assertIsNone(cache.get(key))
         aggregate_deletions = [call for call in delete_keys.call_args_list
                                if entries.PROJECTS.key() in call.args[0]]
@@ -448,10 +455,16 @@ class CacheLayerTests(TransactionTestCase):
         call_command('invalidate-cache-started-projects', '--yes', stdout=StringIO())
         self.assertIsNone(store.get(entries.PROJECTS))
 
-    def test_explicit_bulk_invalidation_freezes_affected_accounts(self):
-        accounts = ['old']
-        store.set(entries.USER_USAGE, ['old'], account='old')
-        with transaction.atomic():
-            invalidation.membership_changed(usage_accounts=accounts)
-            accounts[:] = ['different']
-        self.assertIsNone(store.get(entries.USER_USAGE, account='old'))
+    def test_explicit_invalidation_preserves_usage_snapshots(self):
+        user = self.user()
+        for invalidate in (invalidation.user_changed, invalidation.membership_changed,
+                           invalidation.project_changed, invalidation.project_extension_changed):
+            with self.subTest(invalidate=invalidate):
+                keys = self.warm_user_caches(user)
+                with transaction.atomic():
+                    invalidate()
+                    self.assertEqual(cache.get_many(keys), {key: ['warm'] for key in keys})
+                for key in invalidation.MEMBERSHIP_ENTRIES:
+                    self.assertIsNone(cache.get(key))
+                for entry in (entries.USER_USAGE, entries.PROJECT_USER_USAGE, entries.PROJECT_USAGE):
+                    self.assertEqual(store.get(entry, account=user.username), ['warm'])
