@@ -18,7 +18,8 @@ def get(entry, default=None, **params):
     except Exception:
         logger.warning('Cache read failed: %s', entry.name)
         return default
-    logger.debug('Cache %s: %s', 'miss' if value is MISS else 'hit', entry.name)
+    if value is not MISS and value:
+        logger.debug('Cache hit: %s', entry.name)
     return default if value is MISS else value
 
 
@@ -38,7 +39,8 @@ def remember(entry, loader, **params):
         return value
     started = monotonic()
     value = loader()
-    logger.debug('Cache rebuild: %s seconds=%.3f', entry.name, monotonic() - started)
+    if value:
+        logger.debug('Cache rebuild: %s seconds=%.3f', entry.name, monotonic() - started)
     set(entry, value, **params)
     return value
 

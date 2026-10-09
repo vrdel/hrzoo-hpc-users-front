@@ -1,5 +1,8 @@
+from time import monotonic
+
 import datetime
 import logging
+import pickle
 
 import requests
 from backend import models
@@ -40,6 +43,9 @@ def associate_user_to_project(user, project):
 # INVITATIONS_SIGNUP_REDIRECT setting
 # just return HTTP 200 OK here and that will return us back
 # in still authenticated context.
+cache_logger = logging.getLogger('backend.caching.' + __name__)
+
+
 class InvitesLink(APIView):
     authentication_classes = (SessionAuthentication,)
     permission_classes = (AllowAny,)
@@ -392,7 +398,16 @@ class Invites(APIView):
                 emails = [col['value'] for col in request.data['collaboratorEmails']]
                 foreign_emails = [col['value'] for col in request.data['foreignCollaboratorEmails']]
                 myoib = request.user.person_oib
-                cached = store.get(entries.CRORIS_PERSON, oib=myoib) if myoib else None
+                if myoib:
+                    cache_started = monotonic()
+                    cached = store.get(entries.CRORIS_PERSON, oib=myoib)
+                    if cached and cache_logger.isEnabledFor(logging.DEBUG):
+                        cache_logger.debug('store.get(): %s seconds=%.6f items=%d size_mb=%.6f',
+                                           entries.CRORIS_PERSON.name, monotonic() - cache_started,
+                                           len(cached),
+                                           len(pickle.dumps(cached, protocol=pickle.HIGHEST_PROTOCOL)) / 1_000_000)
+                else:
+                    cached = None
                 if not cached and emails:
                     msg = {
                         'status': {

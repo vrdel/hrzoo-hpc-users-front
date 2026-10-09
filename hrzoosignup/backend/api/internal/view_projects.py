@@ -1,6 +1,9 @@
+from time import monotonic
+
 import datetime
 import json
 import logging
+import pickle
 
 from backend import models
 from backend.email import project
@@ -42,6 +45,9 @@ def _extended_dates_forbidden(request, project_type=None):
         return False
     return (_has_dates_beyond_admin_limit(request.data)
             and not (request.user.is_staff or request.user.is_superuser))
+
+
+cache_logger = logging.getLogger('backend.caching.' + __name__)
 
 
 class ProjectsGeneral(APIView):
@@ -118,7 +124,16 @@ class ProjectsGeneral(APIView):
                 return Response(err_response, status=err_status)
 
             oib = request.user.person_oib
-            croris_data = store.get(entries.CRORIS_PERSON, oib=oib) if oib else None
+            if oib:
+                cache_started = monotonic()
+                croris_data = store.get(entries.CRORIS_PERSON, oib=oib)
+                if croris_data and cache_logger.isEnabledFor(logging.DEBUG):
+                    cache_logger.debug('store.get(): %s seconds=%.6f items=%d size_mb=%.6f',
+                                       entries.CRORIS_PERSON.name, monotonic() - cache_started,
+                                       len(croris_data),
+                                       len(pickle.dumps(croris_data, protocol=pickle.HIGHEST_PROTOCOL)) / 1_000_000)
+            else:
+                croris_data = None
             if croris_data:
                 mbz = croris_data['person_info'].get('mbz', None)
                 projects_lead = croris_data.get('projects_lead_info', None)
@@ -204,7 +219,16 @@ class ProjectsResearch(APIView):
         # data
 
         oib = request.user.person_oib
-        croris_data = store.get(entries.CRORIS_PERSON, oib=oib) if oib else None
+        if oib:
+            cache_started = monotonic()
+            croris_data = store.get(entries.CRORIS_PERSON, oib=oib)
+            if croris_data and cache_logger.isEnabledFor(logging.DEBUG):
+                cache_logger.debug('store.get(): %s seconds=%.6f items=%d size_mb=%.6f',
+                                   entries.CRORIS_PERSON.name, monotonic() - cache_started,
+                                   len(croris_data),
+                                   len(pickle.dumps(croris_data, protocol=pickle.HIGHEST_PROTOCOL)) / 1_000_000)
+        else:
+            croris_data = None
         if croris_data:
             lead_status = croris_data['person_info']['lead_status']
             if not lead_status:
@@ -471,12 +495,24 @@ class Projects(APIView):
                 req_type = kwargs.get('specific')
 
                 if req_type == 'all' and (request.user.is_staff or request.user.is_superuser):
+                    cache_started = monotonic()
                     ret_data = store.get(entries.PROJECTS)
+                    if ret_data and cache_logger.isEnabledFor(logging.DEBUG):
+                        cache_logger.debug('store.get(): %s seconds=%.6f items=%d size_mb=%.6f',
+                                           entries.PROJECTS.name, monotonic() - cache_started,
+                                           len(ret_data),
+                                           len(pickle.dumps(ret_data, protocol=pickle.HIGHEST_PROTOCOL)) / 1_000_000)
                     if ret_data is not None:
                         return Response(ret_data, status=status.HTTP_200_OK)
                     else:
                         serializer = ProjectSerializerGet(models.Project.objects.all().order_by('-date_submitted'), many=True)
+                        cache_started = monotonic()
                         store.set(entries.PROJECTS, serializer.data)
+                        if serializer.data and cache_logger.isEnabledFor(logging.DEBUG):
+                            cache_logger.debug('store.set(): %s seconds=%.6f items=%d size_mb=%.6f',
+                                               entries.PROJECTS.name, monotonic() - cache_started,
+                                               len(serializer.data),
+                                               len(pickle.dumps(serializer.data, protocol=pickle.HIGHEST_PROTOCOL)) / 1_000_000)
                     return Response(serializer.data, status=status.HTTP_200_OK)
                 else:
                     serializer = ProjectSerializerGet(models.Project.objects.get(identifier=req_type))
@@ -503,7 +539,16 @@ class Projects(APIView):
         # sync data for CroRIS projects that might have been updated
         # since submission
         oib = request.user.person_oib
-        croris_data = store.get(entries.CRORIS_PERSON, oib=oib) if oib else None
+        if oib:
+            cache_started = monotonic()
+            croris_data = store.get(entries.CRORIS_PERSON, oib=oib)
+            if croris_data and cache_logger.isEnabledFor(logging.DEBUG):
+                cache_logger.debug('store.get(): %s seconds=%.6f items=%d size_mb=%.6f',
+                                   entries.CRORIS_PERSON.name, monotonic() - cache_started,
+                                   len(croris_data),
+                                   len(pickle.dumps(croris_data, protocol=pickle.HIGHEST_PROTOCOL)) / 1_000_000)
+        else:
+            croris_data = None
         if croris_data:
             lead_projects_users = croris_data['projects_lead_users']
             lead_info = croris_data['projects_lead_info']
@@ -640,7 +685,16 @@ class CanSubmitInstituteProject(APIView):
             return Response(deny_resp, status=status.HTTP_200_OK)
 
         oib = request.user.person_oib
-        croris_data = store.get(entries.CRORIS_PERSON, oib=oib) if oib else None
+        if oib:
+            cache_started = monotonic()
+            croris_data = store.get(entries.CRORIS_PERSON, oib=oib)
+            if croris_data and cache_logger.isEnabledFor(logging.DEBUG):
+                cache_logger.debug('store.get(): %s seconds=%.6f items=%d size_mb=%.6f',
+                                   entries.CRORIS_PERSON.name, monotonic() - cache_started,
+                                   len(croris_data),
+                                   len(pickle.dumps(croris_data, protocol=pickle.HIGHEST_PROTOCOL)) / 1_000_000)
+        else:
+            croris_data = None
 
         if croris_data:
             mbz = croris_data['person_info'].get('mbz', None)
