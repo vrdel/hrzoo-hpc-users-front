@@ -10,6 +10,7 @@ from backend.email import project
 from backend.serializers_internal import ProjectSerializer, ProjectSerializerGet
 from backend.utils.gen_username import gen_username
 from django.conf import settings
+from django.db.models import Prefetch
 from backend.caching import entries, store
 from backend.caching import invalidation
 from django.utils import timezone
@@ -507,6 +508,15 @@ class Projects(APIView):
                     else:
                         queryset = models.Project.objects.select_related(
                             'state', 'project_type'
+                        ).prefetch_related(
+                            'users__sshpublickey_set',
+                            'staffcomment_set',
+                            Prefetch(
+                                'userproject_set',
+                                queryset=models.UserProject.objects.select_related(
+                                    'user', 'role'
+                                ).prefetch_related('user__sshpublickey_set'),
+                            ),
                         ).order_by('-date_submitted')
                         serializer = ProjectSerializerGet(queryset, many=True)
                         cache_started = monotonic()
