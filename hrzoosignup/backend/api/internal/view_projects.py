@@ -505,7 +505,10 @@ class Projects(APIView):
                     if ret_data is not None:
                         return Response(ret_data, status=status.HTTP_200_OK)
                     else:
-                        serializer = ProjectSerializerGet(models.Project.objects.all().order_by('-date_submitted'), many=True)
+                        queryset = models.Project.objects.select_related(
+                            'state', 'project_type'
+                        ).order_by('-date_submitted')
+                        serializer = ProjectSerializerGet(queryset, many=True)
                         cache_started = monotonic()
                         store.set(entries.PROJECTS, serializer.data)
                         if serializer.data and cache_logger.isEnabledFor(logging.DEBUG):
