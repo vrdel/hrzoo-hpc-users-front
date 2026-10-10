@@ -25,6 +25,7 @@ from backend.caching import store
 from backend.dashboard.indicators import DashboardIndicators
 from backend.response_queries import users_for_response
 from backend.utils.accounting import get_active_users, get_active_AI_users
+from backend.utils.institutions import InstitutionLookup
 
 
 @override_settings(PROJECT_IDENTIFIER_MAP=[], MAP_REALMS=[], EMAIL_SEND=False)
@@ -166,6 +167,36 @@ class ResponseQueryTests(TestCase):
         self.assertEqual(self.measured(2, lambda: SshKeys().get(self.request, username='all').data), expected)
         expected = serializers.SshKeysSerializer(models.SSHPublicKey.objects.all(), many=True).data
         self.assertEqual(self.measured(1, lambda: SshKeysAPI().get(self.request).data), expected)
+
+    def test_accounting_institution_lookup_is_shared_and_fresh(self):
+        view = AccountingUserProjectAPI()
+        view.request = self.request
+        data = self.measured(3, lambda: view.get(self.request).data)
+        self.assertEqual(len(data), 5)
+        for project in data:
+            self.assertEqual(project['ustanova'], {'naziv': 'Test institution', 'oib': '123', 'mbu': '321'})
+            self.assertEqual(project['realm'], 'test.hr')
+            self.assertEqual(project['finance'], ['Test institution'])
+            self.assertTrue(all(u['ustanova'] == 'Test institution' for u in project['users']))
+        self.institution.name_long = 'Changed'
+        self.institution.save()
+        data = self.measured(3, lambda: view.get(self.request).data)
+        self.assertEqual(data[0]['ustanova']['naziv'], 'Changed')
+
+    def test_institution_missing_duplicate_and_finance_fallbacks(self):
+        lookup = InstitutionLookup()
+        with self.assertRaises(models.CrorisInstitutions.DoesNotExist):
+            lookup.get('absent')
+        models.CrorisInstitutions.objects.create(active=True, name_short='Test')
+        with self.assertRaises(models.CrorisInstitutions.MultipleObjectsReturned):
+            InstitutionLookup().get('Test')
+        project = self.projects[0]
+        project.institute = 'absent'
+        with override_settings(MAP_REALMS=[{'from': 'absent', 'to': 'fallback.hr'}]):
+            data = serializers.AccountingUserProjectSerializer(project, context={'institution_lookup': lookup}).data
+        self.assertEqual(data['realm'], 'fallback.hr')
+        self.assertEqual(data['finance'], ['absent'])
+        self.assertEqual(data['ustanova'], {'naziv': 'absent', 'oib': '', 'mbu': ''})
 
     def test_merlin_and_sent_invites(self):
         for i, project in enumerate(self.projects):
