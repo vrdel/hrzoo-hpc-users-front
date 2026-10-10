@@ -110,6 +110,24 @@ class ResponseQueryTests(TestCase):
         self.assertIn({'identifier': 'deleted', 'state': '', 'role': 'lead', 'type': ''}, owner['projects'])
         self.assertIn({'identifier': 'p0', 'state': 'approve', 'role': 'collaborator', 'type': 'internal'}, owner['projects'])
 
+    def test_all_personal_role_and_single_project_responses(self):
+        models.UserProject.objects.create(user=self.owner, project=self.projects[0], role=self.collaborator)
+        expected = serializers_internal.ProjectSerializerGet(
+            [up.project for up in models.UserProject.objects.filter(user=self.owner).order_by('-project__date_submitted')],
+            many=True,
+        ).data
+        result = self.measured(5, lambda: Projects().get(self.request).data)
+        self.assertEqual(result, expected)
+        self.assertEqual(len(result), 6)  # Preserve duplicate membership roles.
+        role_expected = serializers_internal.ProjectSerializerGet(
+            [up.project for up in models.UserProject.objects.filter(user=self.owner, role=self.lead).order_by('-project__date_submitted')],
+            many=True,
+        ).data
+        self.assertEqual(self.measured(6, lambda: ProjectsRole().get(self.request, targetrole='lead').data), role_expected)
+        all_expected = serializers_internal.ProjectSerializerGet(models.Project.objects.order_by('-date_submitted'), many=True).data
+        self.assertEqual(self.measured(5, lambda: Projects().get(self.request, specific='all').data), all_expected)
+        self.assertEqual(self.measured(5, lambda: Projects().get(self.request, specific='p0').data), all_expected[-1])
+
     def test_user_detail_and_session_data(self):
         expected = serializers_internal.UserSerializerFiltered(models.User.objects.get(pk=self.owner.pk)).data
         self.assertEqual(self.measured(2, lambda: UserInfo().get(self.request, username='owner').data), expected)
@@ -121,8 +139,41 @@ class ResponseQueryTests(TestCase):
                 for membership in data['userproject_set']:
                     self.assertEqual(membership['user']['sshkeys'], user.has_sshkeys)
 
+    def test_external_memberships_database_branches(self):
+        view = UserProjectAPI()
+        view.request = self.request
+        expected = serializers.UserProjectSerializer(models.UserProject.objects.all(), many=True).data
+        self.assertEqual(self.measured(1, lambda: view.get(self.request).data), expected)
+        self.request.query_params = {'projects': 'p0'}
+        expected = serializers.UserProjectSerializer(models.UserProject.objects.filter(project=self.projects[0]), many=True).data
+        self.assertEqual(self.measured(1, lambda: view.get(self.request).data), expected)
+
+    @skipUnlessDBFeature('supports_json_field_contains')
+    def test_external_membership_tag_filter(self):
+        project = self.projects[0]
+        project.staff_resources_type = [{'label': 'CPU', 'value': 'CPU'}]
+        project.save()
+        self.request.query_params = {'tags': 'CPU'}
+        view = UserProjectAPI()
+        view.request = self.request
+        expected = serializers.UserProjectSerializer(
+            models.UserProject.objects.filter(project=project), many=True
+        ).data
+        self.assertEqual(self.measured(1, lambda: view.get(self.request).data), expected)
+
     def test_ssh_list_response_equivalence(self):
         expected = serializers_internal.SshKeysSerializer(models.SSHPublicKey.objects.all(), many=True).data
         self.assertEqual(self.measured(2, lambda: SshKeys().get(self.request, username='all').data), expected)
         expected = serializers.SshKeysSerializer(models.SSHPublicKey.objects.all(), many=True).data
         self.assertEqual(self.measured(1, lambda: SshKeysAPI().get(self.request).data), expected)
+
+    def test_merlin_and_sent_invites(self):
+        for i, project in enumerate(self.projects):
+            models.CustomInvitation.create(email=f'pending{i}@example.org', inviter=self.owner, project=project)
+            invitation = models.CustomInvitation.create(email=f'accepted{i}@example.org', inviter=self.owner, project=project)
+            invitation.accepted = True
+            invitation.save()
+        expected = serializers.MerlinProjectsSerializer(models.Project.objects.get(pk=self.projects[0].pk)).data
+        self.assertEqual(self.measured(3, lambda: MerlinProjectsAPI().get(self.request, proj_id=self.projects[0].pk).data), expected)
+        expected = serializers_internal.InvitesSerializer(models.CustomInvitation.objects.filter(inviter=self.owner), many=True).data
+        self.assertEqual(self.measured(3, lambda: InvitesSent().get(self.request).data), expected)

@@ -6,6 +6,7 @@ import pickle
 
 import requests
 from backend import models
+from backend.response_queries import users_with_sshkeys
 from backend.email import user as useremail
 from backend.serializers_internal import InvitesSerializer
 from backend.utils.gen_username import gen_username
@@ -13,6 +14,7 @@ from django.conf import settings
 from backend.caching import entries, store
 from backend.caching import invalidation
 from django.db import IntegrityError
+from django.db.models import Prefetch
 from django.utils import timezone
 from invitations.utils import get_invitation_model
 from rest_framework import status
@@ -62,7 +64,10 @@ class InvitesSent(APIView):
 
     def get(self, request, **kwargs):
         user = request.user
-        myinvites = models.CustomInvitation.objects.filter(inviter=user)
+        myinvites = models.CustomInvitation.objects.filter(inviter=user).select_related('project').prefetch_related(
+            'project__users',
+            Prefetch('inviter', queryset=users_with_sshkeys()),
+        )
 
         serializer = InvitesSerializer(myinvites, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)

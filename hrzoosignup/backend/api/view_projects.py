@@ -6,6 +6,7 @@ from backend import serializers as backend_serializers
 from backend.dbmodels.apikey import MerlinHasAPIKey
 from backend.email.project import email_auto_approve_project
 from django.conf import settings
+from django.db.models import Prefetch
 from backend.caching import invalidation
 from drf_spectacular.utils import extend_schema, OpenApiExample, OpenApiResponse
 from rest_framework import serializers
@@ -342,7 +343,10 @@ class MerlinProjectsAPI(APIView):
     )
     def get(self, request, proj_id):
         try:
-            project = models.Project.objects.get(id=proj_id)
+            project = models.Project.objects.select_related('state', 'project_type').prefetch_related(
+                Prefetch('userproject_set', queryset=models.UserProject.objects.select_related('user', 'role')),
+                'custominvitation_set',
+            ).get(id=proj_id)
             serializer = backend_serializers.MerlinProjectsSerializer(
                 project
             )

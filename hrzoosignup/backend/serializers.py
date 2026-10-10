@@ -612,8 +612,8 @@ class MerlinProjectsSerializer(serializers.ModelSerializer):
     users = serializers.SerializerMethodField()
 
     def get_users(self, obj):
-        user_projects = models.UserProject.objects.filter(project=obj)
-        invited_users = models.CustomInvitation.objects.filter(project=obj)
+        user_projects = obj.userproject_set.all()
+        invited_users = obj.custominvitation_set.all()
         data = MerlinProjectUsersSerializer(
             user_projects, many=True
         ).data
