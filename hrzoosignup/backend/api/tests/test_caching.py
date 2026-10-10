@@ -119,12 +119,15 @@ class CacheRegressionTests(SimpleTestCase):
                 query.assert_not_called()
 
     def test_no_partial_user_list_is_cached_if_build_fails(self):
+        def users():
+            user = Mock(ssh_key_count=0)
+            user.userproject_set.all.return_value = []
+            yield user
+            raise RuntimeError('builder failed')
+
         with patch.object(view_users, 'get_user_model') as user_model, \
-                patch.object(models.Role.objects, 'get'), \
-                patch.object(models.UserProject.objects, 'filter') as memberships, \
-                patch.object(models.SSHPublicKey.objects, 'filter', return_value=[]):
-            user_model.return_value.objects.all.return_value = [self.user, self.user]
-            memberships.side_effect = [[], RuntimeError('builder failed')]
+                patch.object(models.Role.objects, 'get'):
+            user_model.return_value.objects.annotate.return_value.prefetch_related.return_value = users()
             with self.assertRaises(RuntimeError):
                 view_users.UsersInfo().get(self.request)
         self.assertIsNone(cache.get('users:active'))
@@ -132,7 +135,7 @@ class CacheRegressionTests(SimpleTestCase):
     def test_zero_users_stores_a_complete_empty_response(self):
         with patch.object(view_users, 'get_user_model') as user_model, \
                 patch.object(models.Role.objects, 'get'):
-            user_model.return_value.objects.all.return_value = []
+            user_model.return_value.objects.annotate.return_value.prefetch_related.return_value = []
             self.assertEqual(view_users.UsersInfo().get(self.request).data, [])
         self.assertEqual(cache.get('users:active'), [])
 

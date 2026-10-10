@@ -1,0 +1,128 @@
+"""Query budgets and response semantics for nested response loading."""
+import csv
+from datetime import timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from django.core.management import call_command
+from django.db import connection
+from django.test import TestCase, override_settings, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
+
+from backend import models, serializers, serializers_internal
+from backend.api.internal.view_invite import InvitesSent
+from backend.api.internal.view_projects import Projects, ProjectsRole
+from backend.api.internal.view_users import UsersInfo, UsersInfoInactive, UserInfo
+from backend.api.internal.view_sshkeys import SshKeys
+from backend.api.view_accounting import AccountingUserProjectAPI
+from backend.api.view_projects import MerlinProjectsAPI
+from backend.api.view_userproject import UserProjectAPI
+from backend.api.view_sshkeys import SshKeysAPI
+from backend.caching import store
+from backend.dashboard.indicators import DashboardIndicators
+from backend.response_queries import users_for_response
+from backend.utils.accounting import get_active_users, get_active_AI_users
+
+
+@override_settings(PROJECT_IDENTIFIER_MAP=[], MAP_REALMS=[], EMAIL_SEND=False)
+class ResponseQueryTests(TestCase):
+    def setUp(self):
+        self.now = timezone.now()
+        self.state = models.State.objects.create(name='approve')
+        self.kind = models.ProjectType.objects.create(name='internal')
+        self.lead = models.Role.objects.create(name='lead')
+        self.collaborator = models.Role.objects.create(name='collaborator')
+        self.owner = self.user('owner')
+        self.owner.is_staff = True
+        self.owner.save()
+        self.request = SimpleNamespace(user=self.owner, query_params={})
+        self.institution = models.CrorisInstitutions.objects.create(
+            active=True, name_short='Test', name_long='Test institution',
+            realm='test.hr', oib='123', mbu='321',
+        )
+        self.projects = []
+        for i in range(5):
+            project = models.Project.objects.create(
+                identifier=f'p{i}', name=f'Project {i}', is_active=True,
+                state=self.state, project_type=self.kind, institute='Test',
+                date_approved=self.now, date_submitted=self.now + timedelta(seconds=i),
+                date_start=self.now.date() - timedelta(days=2),
+                date_end=self.now.date() + timedelta(days=20),
+                science_field=[], staff_resources_type=[], uses_ai_tech=(i == 0),
+            )
+            self.projects.append(project)
+            member = self.user(f'member{i}')
+            models.UserProject.objects.create(user=member, project=project, role=self.collaborator)
+            models.UserProject.objects.create(user=self.owner, project=project, role=self.lead)
+            if i % 2 == 0:
+                models.SSHPublicKey.objects.create(user=member, fingerprint=f'key{i}', public_key='test')
+            models.StaffComment.objects.create(project=project, comment=f'comment {i}')
+        self.get_patch = patch.object(store, 'get', return_value=None)
+        self.set_patch = patch.object(store, 'set')
+        self.get_patch.start()
+        self.set_patch.start()
+        self.addCleanup(self.get_patch.stop)
+        self.addCleanup(self.set_patch.stop)
+
+    def user(self, username):
+        return models.User.objects.create(
+            username=username, status=False, mailinglist_subscribe=False,
+            person_institution='Test',
+        )
+
+    def measured(self, count, fn):
+        with self.assertNumQueries(count):
+            return fn()
+
+    def test_active_users_counts_and_role_order_are_preserved(self):
+        models.UserProject.objects.create(user=self.owner, project=self.projects[0], role=self.collaborator)
+        for n in range(2):
+            models.SSHPublicKey.objects.create(user=self.owner, fingerprint=f'owner{n}', public_key='test')
+        data = self.measured(4, lambda: UsersInfo().get(self.request).data)
+        owner = next(row for row in data if row['username'] == 'owner')
+        self.assertEqual(owner['n_ssh_key'], 2)
+        self.assertTrue(owner['ssh_key'])
+        self.assertEqual([p['role'] for p in owner['projects']], ['lead'] * 5 + ['collaborator'])
+        self.assertEqual([p['identifier'] for p in owner['projects']], ['p0', 'p1', 'p2', 'p3', 'p4', 'p0'])
+        empty = self.user('no-projects')
+        again = self.measured(4, lambda: UsersInfo().get(self.request).data)
+        self.assertNotIn(empty.username, [row['username'] for row in again])
+        self.assertEqual(data, again)
+
+    def test_inactive_users_history_and_zero_keys(self):
+        empty = self.user('no-projects')
+        models.UserProjectHistory.objects.create(
+            user=self.owner, project=None, project_identifier='deleted',
+            role='lead', date_left=self.now,
+        )
+        models.UserProjectHistory.objects.create(
+            user=self.owner, project=self.projects[0], project_identifier='p0',
+            role='collaborator', date_left=self.now,
+        )
+        data = self.measured(3, lambda: UsersInfoInactive().get(self.request).data)
+        self.assertEqual(data[0]['username'], empty.username)
+        self.assertEqual(data[0]['n_ssh_key'], 0)
+        self.assertFalse(data[0]['ssh_key'])
+        owner = next(row for row in data if row['username'] == 'owner')
+        self.assertIn({'identifier': 'deleted', 'state': '', 'role': 'lead', 'type': ''}, owner['projects'])
+        self.assertIn({'identifier': 'p0', 'state': 'approve', 'role': 'collaborator', 'type': 'internal'}, owner['projects'])
+
+    def test_user_detail_and_session_data(self):
+        expected = serializers_internal.UserSerializerFiltered(models.User.objects.get(pk=self.owner.pk)).data
+        self.assertEqual(self.measured(2, lambda: UserInfo().get(self.request, username='owner').data), expected)
+        expected = serializers.UsersSerializer(models.User.objects.get(pk=self.owner.pk)).data
+        self.assertEqual(self.measured(2, lambda: serializers.UsersSerializer(users_for_response().get(pk=self.owner.pk)).data), expected)
+        for user in users_for_response():
+            with self.assertNumQueries(0):
+                data = serializers_internal.UserSerializerFiltered(user).data
+                for membership in data['userproject_set']:
+                    self.assertEqual(membership['user']['sshkeys'], user.has_sshkeys)
+
+    def test_ssh_list_response_equivalence(self):
+        expected = serializers_internal.SshKeysSerializer(models.SSHPublicKey.objects.all(), many=True).data
+        self.assertEqual(self.measured(2, lambda: SshKeys().get(self.request, username='all').data), expected)
+        expected = serializers.SshKeysSerializer(models.SSHPublicKey.objects.all(), many=True).data
+        self.assertEqual(self.measured(1, lambda: SshKeysAPI().get(self.request).data), expected)

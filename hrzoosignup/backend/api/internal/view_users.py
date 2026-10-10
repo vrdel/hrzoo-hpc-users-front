@@ -6,6 +6,8 @@ from backend import models
 from backend.serializers_internal import UserSerializerFiltered
 
 from django.contrib.auth import get_user_model
+from django.db.models import Count, Prefetch
+from backend.response_queries import users_for_response
 from backend.caching import entries, store
 
 from rest_framework import status
@@ -79,12 +81,21 @@ class UsersInfoInactive(APIView):
             if ret_data is not None:
                 return Response(ret_data, status=status.HTTP_200_OK)
 
-            users = models.User.objects.filter(status=False)
+            users = models.User.objects.filter(status=False).annotate(
+                ssh_key_count=Count('sshpublickey')
+            ).prefetch_related(
+                Prefetch('userproject_set', queryset=models.UserProject.objects.select_related(
+                    'project__state', 'project__project_type', 'role'
+                )),
+                Prefetch('userprojecthistory_set', queryset=models.UserProjectHistory.objects.select_related(
+                    'project__state', 'project__project_type'
+                )),
+            )
 
             users_noproject, users_inactiveprojects = list(), list()
             for user in users:
-                userprojects = models.UserProject.objects.filter(user=user)
-                history_projects = models.UserProjectHistory.objects.filter(user=user)
+                userprojects = user.userproject_set.all()
+                history_projects = user.userprojecthistory_set.all()
 
                 projects_list = [{
                     "identifier": userproject.project.identifier,
@@ -100,7 +111,7 @@ class UsersInfoInactive(APIView):
                     "type": hp.project.project_type.name if hp.project and hp.project.project_type else "",
                 } for hp in history_projects]
 
-                ssh_keys = len(models.SSHPublicKey.objects.filter(user=user))
+                ssh_keys = user.ssh_key_count
 
                 if not projects_list:
                     users_noproject.append({
@@ -167,13 +178,19 @@ class UsersInfo(APIView):
             if ret_data is not None:
                 return Response(ret_data, status=status.HTTP_200_OK)
 
-            users = get_user_model().objects.all()
+            users = get_user_model().objects.annotate(
+                ssh_key_count=Count('sshpublickey')
+            ).prefetch_related(
+                Prefetch('userproject_set', queryset=models.UserProject.objects.select_related(
+                    'project__state', 'project__project_type', 'role'
+                ))
+            )
             lead = models.Role.objects.get(name="lead")
             collaborator = models.Role.objects.get(name="collaborator")
 
             resp_users = list()
             for user in users:
-                userprojects = models.UserProject.objects.filter(user=user)
+                userprojects = user.userproject_set.all()
                 active_userprojects = [
                     p for p in userprojects if p.project.state.name == "approve"
                 ]
@@ -186,7 +203,7 @@ class UsersInfo(APIView):
                     key=lambda k: k.project.identifier
                 )
                 projects = projects_lead + projects_collab
-                ssh_keys = len(models.SSHPublicKey.objects.filter(user=user))
+                ssh_keys = user.ssh_key_count
                 if len(projects) > 0:
                     resp_users.append({
                         "username": user.username,
@@ -235,7 +252,7 @@ class UserInfo(APIView):
         if request.user.is_staff or request.user.is_superuser:
             user_model = get_user_model()
             try:
-                target_user = user_model.objects.get(username=username)
+                target_user = users_for_response().get(username=username)
                 target_user = UserSerializerFiltered(target_user)
 
                 return Response(target_user.data, status=status.HTTP_200_OK)
