@@ -2,7 +2,7 @@ import datetime
 
 import pandas as pd
 from backend.utils.accounting import institutions_realms_dict, get_realm, \
-    get_active_projects, get_users_in_project, get_institute_long_name, \
+    get_active_projects, get_institute_long_name, \
     short2long
 from django.core.management.base import BaseCommand
 from django.utils import timezone
@@ -33,7 +33,7 @@ class Command(BaseCommand):
                 datetime.datetime(year, 12, 31, 23, 59, 59),
                 timezone=timezone.get_current_timezone()
             )
-        )
+        ).select_related('project_type').prefetch_related('users')
 
         institutions = institutions_realms_dict()
         long_names = get_institute_long_name()
@@ -50,7 +50,8 @@ class Command(BaseCommand):
             project_list.append(project.name)
             project_type_list.append(project.project_type.name)
             project_institute.append(short2long(long_names, project.institute))
-            proj_users = get_users_in_project(project.identifier)
+            proj_users = [user for user in project.users.all()
+                          if user.person_institution not in ['', 'Nepoznato']]
             users_list.append(len(proj_users))
             users_institutions = sorted([
                 short2long(long_names,user.person_institution) for user in proj_users if user.person_institution not in ["", "Nepoznato"]

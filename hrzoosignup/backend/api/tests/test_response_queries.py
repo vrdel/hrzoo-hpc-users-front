@@ -208,3 +208,56 @@ class ResponseQueryTests(TestCase):
         self.assertEqual(self.measured(3, lambda: MerlinProjectsAPI().get(self.request, proj_id=self.projects[0].pk).data), expected)
         expected = serializers_internal.InvitesSerializer(models.CustomInvitation.objects.filter(inviter=self.owner), many=True).data
         self.assertEqual(self.measured(3, lambda: InvitesSent().get(self.request).data), expected)
+
+    def test_reporting_users_and_dashboard(self):
+        start, end = self.now - timedelta(days=2), self.now + timedelta(days=2)
+        expected = set(models.User.objects.values_list('pk', flat=True))
+        actual = self.measured(1, lambda: {u.pk for u in get_active_users(start, end)})
+        self.assertEqual(actual, expected)
+        expected_ai = set(self.projects[0].users.values_list('pk', flat=True))
+        self.assertEqual(self.measured(1, lambda: {u.pk for u in get_active_AI_users(start, end)}), expected_ai)
+        indicators = DashboardIndicators(self.now.month, self.now.year)
+        self.assertEqual(self.measured(1, lambda: set(indicators._users('Test'))), set(models.User.objects.values_list('username', flat=True)))
+        self.assertEqual(self.measured(1, lambda: indicators.projects('Test')), 5)
+        self.assertEqual(self.measured(3, indicators.institutions), {'Test': {'oib': '123', 'mbu': '321'}})
+
+    def test_usage_csv_batches_maps_and_joins_projects(self):
+        for project in self.projects:
+            models.ResourceUsage.objects.create(
+                user=self.owner, project=project, resource_name='cloud',
+                end_time=self.now,
+                accounting_record={'cpuh': 1, 'gpuh': 0, 'walltime': 2, 'wait_time': 0, 'instance_id': 'vm'},
+            )
+        with TemporaryDirectory() as directory:
+            target = str(Path(directory) / 'usage.csv')
+            # Querysets and both institution maps are evaluated once for the export.
+            with CaptureQueriesContext(connection) as queries:
+                call_command('usage_csv', filename=target, year=self.now.year)
+            self.assertEqual(len(queries), 3)
+            with open(target) as stream:
+                rows = list(csv.DictReader(stream, delimiter='*'))
+            self.assertEqual(len(rows), 5)
+            self.assertTrue(all(row['institution'] == 'Test institution' and row['realm'] == 'test.hr' for row in rows))
+
+    def test_project_csv_prefetches_users_and_types(self):
+        with TemporaryDirectory() as directory:
+            target = str(Path(directory) / 'projects.csv')
+            with self.assertNumQueries(4):
+                call_command('usage_project_csv', filename=target, year=self.now.year)
+            with open(target) as stream:
+                rows = list(csv.DictReader(stream, delimiter='*'))
+            self.assertEqual(len(rows), 5)
+            self.assertTrue(all(row['number_of_users'] == '2' for row in rows))
+
+    def test_query_budgets_hold_for_one_and_many_projects(self):
+        for size in (5, 1):
+            if size == 1:
+                models.Project.objects.exclude(pk=self.projects[0].pk).delete()
+            with self.subTest(projects=size):
+                self.measured(4, lambda: UsersInfo().get(self.request).data)
+                self.measured(3, lambda: UsersInfoInactive().get(self.request).data)
+                self.measured(5, lambda: Projects().get(self.request).data)
+                self.measured(2, lambda: UserInfo().get(self.request, username='owner').data)
+                view = AccountingUserProjectAPI()
+                view.request = self.request
+                self.measured(3, lambda: view.get(self.request).data)

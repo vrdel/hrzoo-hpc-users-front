@@ -2,6 +2,7 @@ import calendar
 import datetime
 
 from backend import models
+from backend.utils.institutions import InstitutionLookup
 from backend.utils.accounting import get_active_projects, get_active_users
 from django.db.models import Sum, Func, F, DecimalField
 from django.utils import timezone
@@ -31,10 +32,7 @@ class Indicators:
         )
 
     def _projects(self, institution):
-        return [
-            item for item in self._projects_in_period() if
-            item.institute == institution
-        ]
+        return self._projects_in_period().filter(institute=institution)
 
     def _get_usage(self, institution, resource_name, field):
         result = models.ResourceUsage.objects.filter(
@@ -73,13 +71,6 @@ class DashboardIndicators(Indicators):
     def institutions(self):
         projects = self._projects_in_period()
 
-        active_users = set()
-        for project in projects:
-            active_users.update([
-                item.user.username for item in
-                models.UserProject.objects.filter(project=project)
-            ])
-
         institutions_users = set()
         for user in get_active_users(
                 start_date=self.start_date, end_date=self.end_date
@@ -91,11 +82,10 @@ class DashboardIndicators(Indicators):
         institutions_list = institutions_projects.union(institutions_users)
 
         institutions = dict()
+        lookup = InstitutionLookup()
         for item in institutions_list:
             try:
-                institute = models.CrorisInstitutions.objects.get(
-                    name_short=item
-                )
+                institute = lookup.get(item)
 
                 institutions.update({
                     item: {
@@ -117,7 +107,7 @@ class DashboardIndicators(Indicators):
         ]
 
     def projects(self, institution):
-        return len(self._projects(institution=institution))
+        return self._projects(institution=institution).count()
 
     def aggregated_projects(self, university):
         return sum([
@@ -126,26 +116,13 @@ class DashboardIndicators(Indicators):
         ])
 
     def _users(self, institution):
-        institution_users = [
-            user.username for user in
-            models.User.objects.filter(person_institution=institution)
-        ]
-
-        projects = [
-            project.identifier for project in self._projects_in_period()
-        ]
-
-        users = set()
-        for user in institution_users:
-            if len(
-                    models.UserProject.objects.filter(
-                        user__username=user,
-                        project__identifier__in=projects
-                    )
-            ) > 0:
-                users.add(user)
-
-        return list(users)
+        memberships = models.UserProject.objects.filter(
+            project__in=self._projects_in_period()
+        )
+        return list(set(models.User.objects.filter(
+            person_institution=institution,
+            pk__in=memberships.values('user_id'),
+        ).values_list('username', flat=True)))
 
     def users(self, institution):
         return len(self._users(institution))

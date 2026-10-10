@@ -207,10 +207,14 @@ class ResourceUsageSerializer(serializers.ModelSerializer):
     vm = serializers.SerializerMethodField()
 
     def _get_institutions(self):
-        return institutions_realms_dict()
+        if 'institution_realms' not in self.context:
+            self.context['institution_realms'] = institutions_realms_dict()
+        return self.context['institution_realms']
 
     def _get_long_names(self):
-        return get_institute_long_name()
+        if 'institution_long_names' not in self.context:
+            self.context['institution_long_names'] = get_institute_long_name()
+        return self.context['institution_long_names']
 
     def get_project(self, obj):
         return obj.project.name

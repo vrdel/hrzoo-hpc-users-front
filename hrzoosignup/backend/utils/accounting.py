@@ -106,29 +106,21 @@ def get_users_in_project(project_identifier):
     ]
 
 
-def get_active_users(start_date, end_date):
-    users = list()
-    for project in get_active_projects(
-            start_date=start_date, end_date=end_date
-    ):
-        users.extend(
-            get_users_in_project(project_identifier=project.identifier)
-        )
+def _users_in_projects(projects):
+    memberships = models.UserProject.objects.filter(project__in=projects)
+    return list(set(models.User.objects.filter(
+        pk__in=memberships.values('user_id')
+    ).exclude(person_institution__in=['', 'Nepoznato'])))
 
-    return list(set(users))
+
+def get_active_users(start_date, end_date):
+    return _users_in_projects(get_active_projects(start_date, end_date))
 
 
 def get_active_AI_users(start_date, end_date):
-    users = list()
-    for project in get_active_projects(
-            start_date=start_date, end_date=end_date
-    ):
-        if project.uses_ai_tech:
-            users.extend(
-                get_users_in_project(project_identifier=project.identifier)
-            )
-
-    return list(set(users))
+    return _users_in_projects(
+        get_active_projects(start_date, end_date).filter(uses_ai_tech=True)
+    )
 
 
 def get_usage(start_date, end_date, resources=None):
