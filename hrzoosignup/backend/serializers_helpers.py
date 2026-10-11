@@ -48,7 +48,9 @@ class UsersSerializerFiltered(serializers.ModelSerializer):
         model = get_user_model()
 
     def get_sshkeys(self, obj):
-        return obj.sshpublickey_set.count() > 0
+        if hasattr(obj, 'has_sshkeys'):
+            return obj.has_sshkeys
+        return obj.sshpublickey_set.exists()
 
 
 class GeneralSshKeysSerializer(serializers.ModelSerializer):

@@ -32,7 +32,7 @@ class SshKeysAPI(APIView):
             return Response(ret_data, status=status.HTTP_200_OK)
 
         serializer = serializers.SshKeysSerializer(
-            SSHPublicKey.objects.all(), many=True
+            SSHPublicKey.objects.select_related('user').all(), many=True
         )
         cache_started = monotonic()
         store.set(entries.EXTERNAL_SSH_KEYS, serializer.data)

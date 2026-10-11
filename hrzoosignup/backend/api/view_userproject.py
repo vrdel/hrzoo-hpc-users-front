@@ -45,7 +45,9 @@ class UserProjectAPI(APIView):
             else:
                 for tag in tags:
                     query |= Q(project__staff_resources_type__contains=[{"label": tag, "value": tag}])
-                db_interested = models.UserProject.objects.filter(query).distinct()
+                db_interested = models.UserProject.objects.select_related(
+                    'user', 'project__state', 'project__project_type'
+                ).filter(query).distinct()
                 query = Q(project__is_active=True, project__date_start__lte=datetime.datetime.now().date()) | Q(project__is_active=True, project__project_type__name='srce-workshop')
                 db_interested = db_interested.filter(query)
 
@@ -61,7 +63,9 @@ class UserProjectAPI(APIView):
 
             for project in projects:
                 query |= Q(project__identifier=project)
-            db_interested = models.UserProject.objects.filter(query).distinct()
+            db_interested = models.UserProject.objects.select_related(
+                'user', 'project__state', 'project__project_type'
+            ).filter(query).distinct()
             db_interested = db_interested.filter(project__is_active=True)
 
             serializer = \
@@ -80,7 +84,9 @@ class UserProjectAPI(APIView):
                 return Response(ret_data, status=status.HTTP_200_OK)
 
             query = Q(project__is_active=True, project__date_start__lte=datetime.datetime.now().date()) | Q(project__is_active=True, project__project_type__name='srce-workshop')
-            db_interested = models.UserProject.objects.filter(query)
+            db_interested = models.UserProject.objects.select_related(
+                'user', 'project__state', 'project__project_type'
+            ).filter(query)
 
             serializer = serializers.UserProjectSerializer(db_interested, many=True)
             cache_started = monotonic()

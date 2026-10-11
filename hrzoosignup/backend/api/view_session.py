@@ -4,9 +4,9 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from backend import serializers
+from backend.response_queries import users_for_response
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.middleware.csrf import get_token
 
@@ -37,7 +37,7 @@ class IsSessionActive(APIView):
                 status=status.HTTP_200_OK
             )
         else:
-            user = get_user_model().objects.get(id=self.request.user.id)
+            user = users_for_response().get(id=self.request.user.id)
             serializer = serializers.UsersSerializer(user)
             userdetails.update(serializer.data)
             saml2_idp = request.session.get('saml2_idp')

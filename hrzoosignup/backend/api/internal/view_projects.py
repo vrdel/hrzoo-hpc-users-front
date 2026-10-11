@@ -10,7 +10,8 @@ from backend.email import project
 from backend.serializers_internal import ProjectSerializer, ProjectSerializerGet
 from backend.utils.gen_username import gen_username
 from django.conf import settings
-from django.db.models import Exists, OuterRef, Prefetch
+from django.db.models import prefetch_related_objects
+from backend.response_queries import projects_for_response, project_response_prefetches
 from backend.caching import entries, store
 from backend.caching import invalidation
 from django.utils import timezone
@@ -506,25 +507,7 @@ class Projects(APIView):
                     if ret_data is not None:
                         return Response(ret_data, status=status.HTTP_200_OK)
                     else:
-                        users_with_sshkeys = models.User.objects.annotate(
-                            has_sshkeys=Exists(
-                                models.SSHPublicKey.objects.filter(user_id=OuterRef('pk'))
-                            )
-                        )
-                        queryset = models.Project.objects.select_related(
-                            'state', 'project_type'
-                        ).prefetch_related(
-                            Prefetch('users', queryset=users_with_sshkeys),
-                            'staffcomment_set',
-                            Prefetch(
-                                'userproject_set',
-                                queryset=models.UserProject.objects.select_related(
-                                    'role'
-                                ).prefetch_related(
-                                    Prefetch('user', queryset=users_with_sshkeys)
-                                ),
-                            ),
-                        ).order_by('-date_submitted')
+                        queryset = projects_for_response().order_by('-date_submitted')
                         serializer = ProjectSerializerGet(queryset, many=True)
                         cache_started = monotonic()
                         store.set(entries.PROJECTS, serializer.data)
@@ -535,7 +518,7 @@ class Projects(APIView):
                                                len(pickle.dumps(serializer.data, protocol=pickle.HIGHEST_PROTOCOL)) / 1_000_000)
                     return Response(serializer.data, status=status.HTTP_200_OK)
                 else:
-                    serializer = ProjectSerializerGet(models.Project.objects.get(identifier=req_type))
+                    serializer = ProjectSerializerGet(projects_for_response().get(identifier=req_type))
                     return Response(serializer.data, status=status.HTTP_200_OK)
 
         except models.Project.DoesNotExist as exc:
@@ -548,7 +531,9 @@ class Projects(APIView):
             logger.error(err_response)
             return Response(err_response, status=status.HTTP_404_NOT_FOUND)
 
-        up_obj = models.UserProject.objects.filter(user=request.user.pk).order_by('-project__date_submitted')
+        up_obj = models.UserProject.objects.filter(user=request.user.pk).select_related(
+            'project__state', 'project__project_type', 'role'
+        ).order_by('-project__date_submitted')
         for up in up_obj:
             projects.append(up.project)
             if (up.project.project_type.name == 'research-croris'
@@ -584,6 +569,7 @@ class Projects(APIView):
                 except (KeyError, IndexError) as exc:
                     logger.warn('{} - found project data (CroRIS ID={}) in database, but not in memcache'.format(request.user.username, pl.croris_id))
 
+        prefetch_related_objects(projects, *project_response_prefetches())
         serializer = ProjectSerializerGet(projects, many=True)
 
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -629,10 +615,13 @@ class ProjectsRole(APIView):
             if kwargs.get('targetrole', False):
                 role = kwargs.get('targetrole')
                 role_obj = models.Role.objects.get(name=role)
-                up_obj = models.UserProject.objects.filter(user=request.user.pk).filter(role=role_obj.pk).order_by('-project__date_submitted')
+                up_obj = models.UserProject.objects.filter(user=request.user.pk, role=role_obj.pk).select_related(
+                    'project__state', 'project__project_type'
+                ).order_by('-project__date_submitted')
                 for up in up_obj:
                     projects.append(up.project)
 
+                prefetch_related_objects(projects, *project_response_prefetches())
                 serializer = ProjectSerializerGet(projects, many=True)
 
                 return Response(serializer.data, status=status.HTTP_200_OK)

@@ -93,7 +93,9 @@ class AccountingUserProjectAPI(APIView):
                 state__name__in=['approve', 'expire', 'extend']
             )
 
-        serializer = AccountingUserProjectSerializer(db_interested, many=True)
+        serializer = AccountingUserProjectSerializer(
+            db_interested.select_related('project_type').prefetch_related('users'), many=True
+        )
         return Response(serializer.data, status.HTTP_200_OK)
 
 

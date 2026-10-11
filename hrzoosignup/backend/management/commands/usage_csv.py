@@ -35,11 +35,12 @@ class Command(BaseCommand):
         with open(options["filename"], "w", newline="") as csvfile:
             usage = get_usage(
                 start_date=start_date, end_date=end_date
-            ).iterator()
+            ).select_related('project__project_type').iterator()
             writer = None
+            serializer_context = {}
 
             for obj in usage:
-                row = ResourceUsageSerializer(obj).data
+                row = ResourceUsageSerializer(obj, context=serializer_context).data
                 if writer is None:
                     writer = csv.DictWriter(
                         csvfile, fieldnames=row.keys(), delimiter="*"

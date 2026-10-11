@@ -1,6 +1,7 @@
 import copy
 
 from backend import models
+from backend.utils.institutions import serializer_institution
 from backend.utils.gen_username import gen_username
 from backend.utils.usage_data_preparation import Usage
 from django.conf import settings
@@ -235,9 +236,7 @@ class AccountingUsersSerializer(serializers.ModelSerializer):
 
     def get_ustanova(self, obj):
         try:
-            person_institution = models.CrorisInstitutions.objects.get(
-                name_short=obj.person_institution
-            )
+            person_institution = serializer_institution(self, obj.person_institution)
 
             if person_institution.name_long:
                 person_institution = person_institution.name_long
@@ -305,27 +304,21 @@ class AccountingUserProjectSerializer(serializers.ModelSerializer):
     def get_type(obj):
         return obj.project_type.name
 
-    @staticmethod
-    def get_finance(obj):
+    def get_finance(self, obj):
         if obj.croris_finance:
             return obj.croris_finance
         else:
             try:
                 return [
-                    models.CrorisInstitutions.objects.get(
-                        name_short=obj.institute
-                    ).name_long
+                    serializer_institution(self, obj.institute).name_long
                 ]
 
             except models.CrorisInstitutions.DoesNotExist:
                 return [obj.institute]
 
-    @staticmethod
-    def get_ustanova(obj):
+    def get_ustanova(self, obj):
         try:
-            ustanova = models.CrorisInstitutions.objects.get(
-                name_short=obj.institute
-            )
+            ustanova = serializer_institution(self, obj.institute)
 
             if not ustanova.name_long:
                 name_long = obj.institute
@@ -362,9 +355,7 @@ class AccountingUserProjectSerializer(serializers.ModelSerializer):
 
     def get_realm(self, obj):
         try:
-            realm_inst = models.CrorisInstitutions.objects.get(
-                name_short=obj.institute
-            ).realm
+            realm_inst = serializer_institution(self, obj.institute).realm
 
         except models.CrorisInstitutions.DoesNotExist:
             realm_inst = ''
@@ -612,8 +603,8 @@ class MerlinProjectsSerializer(serializers.ModelSerializer):
     users = serializers.SerializerMethodField()
 
     def get_users(self, obj):
-        user_projects = models.UserProject.objects.filter(project=obj)
-        invited_users = models.CustomInvitation.objects.filter(project=obj)
+        user_projects = obj.userproject_set.all()
+        invited_users = obj.custominvitation_set.all()
         data = MerlinProjectUsersSerializer(
             user_projects, many=True
         ).data

@@ -4,6 +4,7 @@ import logging
 from backend import models
 from backend.email import sshkey as keyemail
 from backend.models import SSHPublicKey
+from backend.response_queries import sshkeys_for_response
 from backend.serializers_internal import SshKeysSerializer
 from django.conf import settings
 from django.db import IntegrityError
@@ -22,16 +23,16 @@ class SshKeys(APIView):
 
     def get(self, request, **kwargs):
         if not kwargs:
-            serializer = SshKeysSerializer(SSHPublicKey.objects.filter(user=request.user.pk), many=True)
+            serializer = SshKeysSerializer(sshkeys_for_response().filter(user=request.user.pk), many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         elif (kwargs.get('username', False)
               and (request.user.is_staff or request.user.is_superuser)):
             query_username = kwargs['username']
             if query_username == 'all':
-                serializer = SshKeysSerializer(SSHPublicKey.objects.all(), many=True)
+                serializer = SshKeysSerializer(sshkeys_for_response().all(), many=True)
             else:
-                serializer = SshKeysSerializer(SSHPublicKey.objects.filter(user__person_username=query_username), many=True)
+                serializer = SshKeysSerializer(sshkeys_for_response().filter(user__person_username=query_username), many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         else:
