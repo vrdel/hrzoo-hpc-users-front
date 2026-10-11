@@ -4,7 +4,8 @@ import GeneralFields, { CroRisDescription } from 'Components/fields-request/Gene
 import { SharedData } from '../root';
 import { Col, Row, Button, Form, Table } from 'react-bootstrap';
 import { PageTitle } from 'Components/PageTitle';
-import { fetchNrSpecificProject, changeProject, deleteProject, fetchExtendSpecificProject } from 'Api/projects';
+import { fetchNrSpecificProject, fetchAllNrProjects, changeProject, deleteProject, fetchExtendSpecificProject } from 'Api/projects';
+import { fetchUsers, fetchUsersInactive } from 'Api/users';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -297,6 +298,23 @@ export const ManageRequestsChange = ({manageProject=false}) => {
       }
 
       return changeProject(projId, data, csrfToken)
+    },
+    onSuccess: () => {
+      const prefetchAllProjects = ({
+        queryKey: ['all-projects'],
+        queryFn: fetchAllNrProjects
+      })
+      const prefetchUsersInactive = ({
+        queryKey: ['inactive-users'],
+        queryFn: fetchUsersInactive
+      })
+      const prefetchActiveUsers = ({
+        queryKey: ['active-users'],
+        queryFn: fetchUsers
+      })
+      queryClient.prefetchQuery(prefetchAllProjects)
+      queryClient.prefetchQuery(prefetchActiveUsers)
+      queryClient.prefetchQuery(prefetchUsersInactive)
     }
   })
 

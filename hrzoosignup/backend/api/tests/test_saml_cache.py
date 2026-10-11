@@ -60,7 +60,9 @@ class SamlCacheTests(TransactionTestCase):
         self.backend._update_user(self.user, self.attributes, self.mapping)
         self.user.refresh_from_db()
         self.assertEqual(self.user.person_institution, 'Renamed institution')
-        self.assertEqual(cache.get_many(keys), {})
+        self.assertEqual(cache.get_many(keys), {
+            key: ['warm'] for key in keys if key.startswith('usage:')
+        })
         keys = self.warm()
         self.backend._update_user(self.user, self.attributes, self.mapping)
         self.assertEqual(cache.get_many(keys), {key: ['warm'] for key in keys})
@@ -93,7 +95,9 @@ class SamlCacheTests(TransactionTestCase):
         self.backend._update_user(self.user, self.attributes, self.mapping)
         self.user.refresh_from_db()
         self.assertEqual(self.user.person_type, 'foreign')
-        self.assertEqual(cache.get_many(keys), {})
+        self.assertEqual(cache.get_many(keys), {
+            key: ['warm'] for key in keys if key.startswith('usage:')
+        })
         keys = self.warm()
         self.backend._update_user(self.user, self.attributes, self.mapping, force_save=True)
         self.assertEqual(cache.get_many(keys), {key: ['warm'] for key in keys})

@@ -2,6 +2,7 @@
 
 Call these after a successful mutation. In an atomic block deletion waits for
 the outermost commit; rolled-back mutations do not evict shared responses.
+Usage responses are refreshed separately by the cache_usage command.
 Bulk user updates must call user_changed() explicitly (Django emits no signal).
 """
 
@@ -32,29 +33,25 @@ def _invalidate(keys):
         transaction.on_commit(partial(store.delete_keys, keys))
 
 
-def user_changed(usage_accounts=()):
+def user_changed():
     _invalidate(USER_ENTRIES)
-    usage_changed(usage_accounts)
 
 
-def membership_changed(usage_accounts=()):
+def membership_changed():
     _invalidate(MEMBERSHIP_ENTRIES)
-    usage_changed(usage_accounts)
 
 
 def ssh_key_changed():
     _invalidate(SSH_KEY_ENTRIES)
 
 
-def project_changed(usage_accounts=()):
+def project_changed():
     _invalidate(MEMBERSHIP_ENTRIES)
-    usage_changed(usage_accounts)
 
 
-def project_extension_changed(usage_accounts=()):
+def project_extension_changed():
     # Applying or deleting an extension can also change project state/dates.
     _invalidate(MEMBERSHIP_ENTRIES)
-    usage_changed(usage_accounts)
 
 
 def project_calendar_changed():
@@ -67,25 +64,3 @@ def membership_history_changed():
 
 def staff_comment_changed():
     _invalidate((entries.PROJECTS.key(),))
-
-
-def usage_changed(accounts):
-    # Resolve iterables before commit, including old usernames before deletion.
-    _invalidate(entry.key(account=account)
-                for account in dict.fromkeys(accounts) if account
-                for entry in (entries.USER_USAGE, entries.PROJECT_USER_USAGE, entries.PROJECT_USAGE))
-
-
-def usage_accounts(user_ids=(), project_ids=()):
-    """Conservative dependents: members, past resource users, and leaders."""
-    from backend import models
-    from django.db.models import Q
-
-    project_ids = tuple(project_ids)
-    members = models.UserProject.objects.filter(
-        project_id__in=project_ids).values('user_id')
-    resource_users = models.ResourceUsage.objects.filter(
-        project_id__in=project_ids).values('user_id')
-    return tuple(models.User.objects.filter(
-        Q(pk__in=tuple(user_ids)) | Q(pk__in=members) | Q(pk__in=resource_users)
-    ).values_list('username', flat=True))
