@@ -1,5 +1,29 @@
 # hrzoo-hpc-users-front
 
+## SQL execution logging
+
+To enable database query logging, set the following in
+`/opt/hrzoo-signup/etc/hrzoosignup/hzsi.conf` and restart the application:
+
+```ini
+[DATABASE]
+LogSQL = True
+```
+
+The option defaults to `False` when omitted and is supported by both production
+and development settings. Logs are written to
+`/opt/hrzoo-signup/var/log/sql.log`, independently of `GENERAL.Debug`.
+The execution hook covers Django cursor `execute` and `executemany` calls in
+requests and management commands, recording SQL, database alias, elapsed
+milliseconds, batch mode, and success/error status. Query results and exceptions
+are passed through unchanged. It does not record transaction operations issued
+directly by the database driver.
+
+Bound parameters are not logged, but SQL containing literal values may still
+expose sensitive information. Enable only when needed: logging every query adds
+I/O overhead and can generate substantial output. The packaged `logsql`
+logrotate rule handles rotation. Set `LogSQL = False` and restart to disable.
+
 ## Development
 
 ### Container environment

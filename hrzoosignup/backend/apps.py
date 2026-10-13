@@ -7,3 +7,6 @@ class BackendConfig(AppConfig):
 
     def ready(self):
         import backend.signals
+        from backend.sql_logging import install_query_logging
+
+        install_query_logging()
