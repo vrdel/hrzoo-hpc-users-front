@@ -32,13 +32,15 @@ coverage = "*"
 unittest-xml-reporting = "*"
 
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "hrzoosignup"
 dynamic = ["version"]
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [
 	{ name = "Katarina Zailac", email = "kzailac@srce.hr" },
 	{ name = "Daniel Vrcic", email = "dvrcic@srce.hr" }
@@ -46,7 +48,6 @@ authors = [
 description = "HRZOO Signup - web application for registration of users on Computing service of SRCE."
 classifiers = [
   "Programming Language :: Python :: 3.10",
-  "License :: OSI Approved :: Apache Software License",
   "Operating System :: POSIX :: Linux",
 ]
 
@@ -71,6 +72,7 @@ packages = [
     'hrzoosignup.backend.tasks',
     'hrzoosignup.backend.utils',
     'hrzoosignup.frontend',
+    'hrzoosignup.static',
     'hrzoosignup.hrzoosignup',
     'hrzoosignup.templates',
 ]
