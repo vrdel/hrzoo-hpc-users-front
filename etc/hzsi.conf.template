@@ -75,6 +75,9 @@ Server = http://list.srce.hr:8001/3.0
 Credentials = username:pass
 
 [DATABASE]
+# Log SQL execution to var/log/sql.log independently of GENERAL.Debug.
+# Bound parameters are omitted; SQL literals can still contain sensitive data.
+LogSQL = False
 Host = db-hzsi
 Name = postgres
 User = postgres
