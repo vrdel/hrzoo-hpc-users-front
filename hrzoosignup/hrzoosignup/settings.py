@@ -68,6 +68,7 @@ try:
     DBUSER = config.get('DATABASE', 'User')
     DBPASSWORD = config.get('DATABASE', 'Password')
     DBHOST = config.get('DATABASE', 'Host')
+    DB_LOG_SQL = config.getboolean('DATABASE', 'LogSQL', fallback=False)
 
     MAILINGLIST_NAME = config.get('MAILINGLIST', 'Name')
     MAILINGLIST_CREDENTIALS = config.get('MAILINGLIST', 'Credentials')
@@ -549,6 +550,20 @@ LOGGING = {
         },
     },
 }
+
+
+if DB_LOG_SQL:
+    LOGGING['handlers']['file_sql'] = {
+        'level': 'DEBUG',
+        'class': 'logging.handlers.WatchedFileHandler',
+        'filename': '{}var/log/sql.log'.format(VENV),
+        'formatter': 'verbose',
+    }
+    LOGGING['loggers']['hrzoosignup.sql'] = {
+        'handlers': ['file_sql'],
+        'level': 'DEBUG',
+        'propagate': False,
+    }
 
 
 SPECTACULAR_SETTINGS = {
