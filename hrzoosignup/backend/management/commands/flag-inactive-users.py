@@ -53,7 +53,8 @@ class Command(BaseCommand):
                         logger.info(f'Marking user {user.username} inactive')
                     user.status = False
                     any_changed = True
-                    user.save()
+                    # Do not overwrite fields changed since this user was loaded.
+                    user.save(update_fields=['status'])
                 else:
                     self.stdout.write(self.style.NOTICE(
                         f'User {user.username} would be marked as inactive'
