@@ -4,8 +4,6 @@ from django.contrib.auth import get_user_model
 from backend.caching import invalidation
 from django.core.management.base import BaseCommand
 
-from backend.utils.gen_username import gen_username
-
 logger = logging.getLogger("hrzoosignup.crons")
 
 
@@ -50,17 +48,10 @@ class Command(BaseCommand):
                     if options.get('cron', None):
                         logger.info(f'Marking user {user.username} active')
                     user.status = True
-                    if not user.person_username:
-                        user.person_username = gen_username(user.first_name, user.last_name)
-                        self.stdout.write(self.style.NOTICE(
-                            f'Generated person_username {user.person_username} for user {user.username}'
-                        ))
-                        if options.get('cron', None):
-                            logger.info(
-                                f'Generated person_username {user.person_username} for user {user.username}'
-                            )
                     any_changed = True
-                    user.save()
+                    # Username assignment belongs to the registration views.
+                    # Do not overwrite fields changed since this user was loaded.
+                    user.save(update_fields=['status'])
                 else:
                     self.stdout.write(self.style.NOTICE(
                         f'User {user.username} would be marked as active'
