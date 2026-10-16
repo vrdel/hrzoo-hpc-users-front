@@ -1,3 +1,4 @@
+import InvitationExpiryCountdown from './InvitationExpiryCountdown';
 import React, { useContext, useState, useEffect, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Col, Collapse, Row, Card,
@@ -456,7 +457,8 @@ export const UsersTableCroris = ({project, invites, onSubmit}) => {
                                       <div className="position-relative">
                                         <FontAwesomeIcon id={`Tooltip-inv-${project.id}-${virtualRow.index}`} className="text-success fa-lg" icon={faEnvelope} onMouseEnter={() => showTooltip(user.email)} onMouseLeave={() => hideTooltip(user.email)}/>
                                         <Overlay placement='top' show={isOpened(user.email)} target={document.getElementById(`Tooltip-inv-${project.id}-${virtualRow.index}`)}>
-                                          {(props) => <Tooltip {...props}><FormattedMessage defaultMessage="Aktivna pozivnica poslana na email" description="users-table-croris-invitesent" /></Tooltip>}
+                                          {(props) => <Tooltip {...props}><FormattedMessage defaultMessage="Aktivna pozivnica poslana na email" description="users-table-croris-invitesent" />
+                                          <InvitationExpiryCountdown invitations={invites} email={user.email} /></Tooltip>}
                                         </Overlay>
                                         <div className="position-absolute top-0 ms-4 start-50 translate-middle">
                                           <Button className="d-flex align-items-center justify-content-center ms-1 ps-1 pe-1 pt-0 pb-0 mt-0" variant="light" onClick={() => onInviteDelete(user)}>
@@ -487,7 +489,8 @@ export const UsersTableCroris = ({project, invites, onSubmit}) => {
                                 <div className="position-relative">
                                   <FontAwesomeIcon className="text-success fa-lg" id={`Tooltip-finv-${project.id}-${virtualRow.index}`} icon={faEnvelope} onMouseEnter={() => showTooltip(email)} onMouseLeave={() => hideTooltip(email)}/>
                                   <Overlay placement='top' show={isOpened(email)} target={document.getElementById(`Tooltip-finv-${project.id}-${virtualRow.index}`)}>
-                                    {(props) => <Tooltip {...props}><FormattedMessage defaultMessage="Aktivna pozivnica poslana na email" description="users-table-general-invitesent" /></Tooltip>}
+                                    {(props) => <Tooltip {...props}><FormattedMessage defaultMessage="Aktivna pozivnica poslana na email" description="users-table-general-invitesent" />
+                                    <InvitationExpiryCountdown invitations={invites} email={email} /></Tooltip>}
                                   </Overlay>
                                   <div className="position-absolute top-0 ms-4 start-50 translate-middle">
                                     <Button className="d-flex align-items-center justify-content-center ms-1 ps-1 pe-1 pt-0 pb-0 mt-0" variant="light" onClick={() => onInviteDelete({ email })}>
@@ -706,6 +709,7 @@ export const UsersTableCroris = ({project, invites, onSubmit}) => {
                                             defaultMessage="Aktivna pozivnica poslana na email"
                                             description="users-table-croris-invitesent"
                                           />
+                                          <InvitationExpiryCountdown invitations={invites} email={user.email} />
                                         </Tooltip>}
                                       </Overlay>
                                       <div className="position-absolute top-0 ms-4 start-50 translate-middle">
@@ -772,6 +776,7 @@ export const UsersTableCroris = ({project, invites, onSubmit}) => {
                                   defaultMessage="Aktivna pozivnica poslana na email"
                                   description="users-table-general-invitesent"
                                 />
+                                <InvitationExpiryCountdown invitations={invites} email={email} />
                               </Tooltip>}
                             </Overlay>
                             <div className="position-absolute top-0 ms-4 start-50 translate-middle">

@@ -1,3 +1,4 @@
+import InvitationExpiryCountdown from './InvitationExpiryCountdown';
 import React, { useContext, useState, useRef, useEffect } from 'react';
 import { Col, Collapse, Row, Card, Table, Button, Form, Overlay, Tooltip } from 'react-bootstrap';
 import { useForm, Controller } from 'react-hook-form';
@@ -539,7 +540,8 @@ export const UsersTableGeneral = ({project, invites, onSubmit}) => {
                               <div className="position-relative">
                                 <FontAwesomeIcon className="text-success fa-lg" id={`Tooltip-inv-${project.id}-${virtualRow.index}`} icon={faEnvelope} onMouseEnter={() => showTooltip(user.email)} onMouseLeave={() => hideTooltip(user.email)}/>
                                 <Overlay placement='top' show={isOpened(user.email)} target={document.getElementById(`Tooltip-inv-${project.id}-${virtualRow.index}`)}>
-                                  {(props) => <Tooltip {...props}><FormattedMessage defaultMessage="Aktivna pozivnica poslana na email" description="users-table-general-invitesent" /></Tooltip>}
+                                  {(props) => <Tooltip {...props}><FormattedMessage defaultMessage="Aktivna pozivnica poslana na email" description="users-table-general-invitesent" />
+                                  <InvitationExpiryCountdown invitations={invites} email={user.email} /></Tooltip>}
                                 </Overlay>
                                 <div className="position-absolute top-0 ms-4 start-50 translate-middle">
                                   <Button className="d-flex align-items-center justify-content-center ms-1 ps-1 pe-1 pt-0 pb-0 mt-0" variant="light" onClick={() => onInviteDelete(user)}>
@@ -687,6 +689,7 @@ export const UsersTableGeneral = ({project, invites, onSubmit}) => {
                                 defaultMessage="Aktivna pozivnica poslana na email"
                                 description="users-table-general-invitesent"
                               />
+                              <InvitationExpiryCountdown invitations={invites} email={user.email} />
                             </Tooltip>}
                           </Overlay>
                           <div className="position-absolute top-0 ms-4 start-50 translate-middle">
