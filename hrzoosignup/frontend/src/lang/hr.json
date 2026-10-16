@@ -2462,5 +2462,13 @@
   "zz+Gai": {
     "defaultMessage": "Tip",
     "description": "project-list-type"
+  },
+  "invitation.expired": {
+    "defaultMessage": "Pozivnica je istekla",
+    "description": "membership-invitation-expired"
+  },
+  "invitation.expiresIn": {
+    "defaultMessage": "Istječe za: {days} d {clock}",
+    "description": "membership-invitation-expiry-countdown"
   }
 }

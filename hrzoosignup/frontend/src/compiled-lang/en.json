@@ -616,5 +616,7 @@
   "ziaUjB": "You do not have any projects registered in CroRIS system",
   "zvW+Ar": "Graphic Technology",
   "zyxgc2": "Pedagogy",
-  "zz+Gai": "Type"
+  "zz+Gai": "Type",
+  "invitation.expired": "Invitation has expired",
+  "invitation.expiresIn": "Expires in: {days} d {clock}"
 }

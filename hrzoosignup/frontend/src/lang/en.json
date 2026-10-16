@@ -2470,5 +2470,13 @@
   "zz+Gai": {
     "defaultMessage": "Type",
     "description": "project-list-type"
+  },
+  "invitation.expired": {
+    "defaultMessage": "Invitation has expired",
+    "description": "membership-invitation-expired"
+  },
+  "invitation.expiresIn": {
+    "defaultMessage": "Expires in: {days} d {clock}",
+    "description": "membership-invitation-expiry-countdown"
   }
 }

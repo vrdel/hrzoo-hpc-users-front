@@ -614,5 +614,7 @@
   "ziaUjB": "Nemate projekata prijavljenih u sustavu CroRIS",
   "zvW+Ar": "Grafička tehnologija",
   "zyxgc2": "Pedagogija",
-  "zz+Gai": "Tip"
+  "zz+Gai": "Tip",
+  "invitation.expired": "Pozivnica je istekla",
+  "invitation.expiresIn": "Istječe za: {days} d {clock}"
 }
