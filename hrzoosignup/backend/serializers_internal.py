@@ -1,3 +1,7 @@
+from datetime import timedelta
+
+from invitations.app_settings import app_settings
+
 from backend import models
 from backend.utils.accounting import get_institute_long_name, short2long, \
     institutions_realms_dict, get_realm
@@ -326,12 +330,20 @@ class ProjectSerializer(serializers.ModelSerializer):
 class InvitesSerializer(serializers.ModelSerializer):
     inviter = UsersSerializerFiltered(read_only=True)
     project = ProjectSerializer(read_only=True)
+    expires_at = serializers.SerializerMethodField()
+
+    def get_expires_at(self, invitation):
+        if invitation.sent is None:
+            return None
+        expires_at = invitation.sent + timedelta(days=app_settings.INVITATION_EXPIRY)
+        return serializers.DateTimeField().to_representation(expires_at)
 
     class Meta:
         fields = (
             'project',
             'email',
             'created',
+            'expires_at',
             'accepted',
             'inviter',
             'invtype'
