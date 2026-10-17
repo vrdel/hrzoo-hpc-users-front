@@ -587,6 +587,10 @@
     "defaultMessage": "Registration unsuccessful: Invitation is intended for domestic collaborators who authenticate with regular AAI@EduHR credentials",
     "description": "email-invite-fail-local-edugain"
   },
+  "BnE7sv": {
+    "defaultMessage": "Expires in: {days} d {clock}",
+    "description": "membership-invitation-expiry-countdown"
+  },
   "Bt2hYZ": {
     "defaultMessage": "User's identifier copied to clipboard",
     "description": "managereq-change-minibutton-title-2"
@@ -1559,10 +1563,6 @@
     "defaultMessage": "Research",
     "description": "tablehelpers-optiontypes-2"
   },
-  "a8CMnv": {
-    "defaultMessage": "Project has been registered on the service",
-    "description": "userinfo-croris-approved-yes"
-  },
   "aAbUGj": {
     "defaultMessage": "Login with regular AAI@EduHR account",
     "description": "saml2-not-allowed-button-label-regular"
@@ -2347,6 +2347,10 @@
     "defaultMessage": "Initial state of request:",
     "description": "managereq-change-remark-initialstate"
   },
+  "wG8rB9": {
+    "defaultMessage": "Invitation has expired",
+    "description": "membership-invitation-expired"
+  },
   "wIxA6K": {
     "defaultMessage": "Assigned resource type:",
     "description": "managereq-change-resource-given"
@@ -2370,10 +2374,6 @@
   "xcGRIN": {
     "defaultMessage": "Assigned resource type:",
     "description": "manreq-change-request-resources"
-  },
-  "xwuNFh": {
-    "defaultMessage": "Project has not been registered on the service",
-    "description": "userinfo-croris-approved-no"
   },
   "xzEckc": {
     "defaultMessage": "Chemistry",
@@ -2470,13 +2470,5 @@
   "zz+Gai": {
     "defaultMessage": "Type",
     "description": "project-list-type"
-  },
-  "invitation.expired": {
-    "defaultMessage": "Invitation has expired",
-    "description": "membership-invitation-expired"
-  },
-  "invitation.expiresIn": {
-    "defaultMessage": "Expires in: {days} d {clock}",
-    "description": "membership-invitation-expiry-countdown"
   }
 }

@@ -146,6 +146,7 @@
   "BeQYEd": "Vrijeme:",
   "BiDb4e": "Popis članstava na završenim zahtjevima/projektima",
   "Bj7/HV": "Prijava neuspješna: Pozivnica je namijenjena domaćim suradnicima koji se autenticiraju s regularnim AAI@EduHR",
+  "BnE7sv": "Istječe za: {days} d {clock}",
   "Bt2hYZ": "Korisnička oznaka kopirana u međuspremnik",
   "BwT+7j": "Interni",
   "ByrMw3": "Ime, prezime i email",
@@ -585,6 +586,7 @@
   "vuGizy": "Autentikacija eduGAIN-om nije uspjela.",
   "w+EuNz": "Pošalji poveznice za prijavu",
   "w6qX6t": "Inicijalno stanje zahtjeva:",
+  "wG8rB9": "Pozivnica je istekla",
   "wIxA6K": "Dodijeljeni tip resursa:",
   "xA75np": "Korisnička oznaka",
   "xGaESM": "Greška prilikom kopiranja korisničke oznake u međuspremnik",
@@ -614,7 +616,5 @@
   "ziaUjB": "Nemate projekata prijavljenih u sustavu CroRIS",
   "zvW+Ar": "Grafička tehnologija",
   "zyxgc2": "Pedagogija",
-  "zz+Gai": "Tip",
-  "invitation.expired": "Pozivnica je istekla",
-  "invitation.expiresIn": "Istječe za: {days} d {clock}"
+  "zz+Gai": "Tip"
 }

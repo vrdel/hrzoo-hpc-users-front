@@ -587,6 +587,10 @@
     "defaultMessage": "Prijava neuspješna: Pozivnica je namijenjena domaćim suradnicima koji se autenticiraju s regularnim AAI@EduHR",
     "description": "email-invite-fail-local-edugain"
   },
+  "BnE7sv": {
+    "defaultMessage": "Istječe za: {days} d {clock}",
+    "description": "membership-invitation-expiry-countdown"
+  },
   "Bt2hYZ": {
     "defaultMessage": "Korisnička oznaka kopirana u međuspremnik",
     "description": "managereq-change-minibutton-title-2"
@@ -2343,6 +2347,10 @@
     "defaultMessage": "Inicijalno stanje zahtjeva:",
     "description": "managereq-change-remark-initialstate"
   },
+  "wG8rB9": {
+    "defaultMessage": "Pozivnica je istekla",
+    "description": "membership-invitation-expired"
+  },
   "wIxA6K": {
     "defaultMessage": "Dodijeljeni tip resursa:",
     "description": "managereq-change-resource-given"
@@ -2462,13 +2470,5 @@
   "zz+Gai": {
     "defaultMessage": "Tip",
     "description": "project-list-type"
-  },
-  "invitation.expired": {
-    "defaultMessage": "Pozivnica je istekla",
-    "description": "membership-invitation-expired"
-  },
-  "invitation.expiresIn": {
-    "defaultMessage": "Istječe za: {days} d {clock}",
-    "description": "membership-invitation-expiry-countdown"
   }
 }

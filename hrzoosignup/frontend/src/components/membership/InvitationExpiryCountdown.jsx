@@ -21,7 +21,6 @@ function Countdown({ expiresAt }) {
   const remaining = Math.max(0, Math.ceil((deadline - now) / 1000))
   if (remaining === 0) {
     return <FormattedMessage
-      id="invitation.expired"
       defaultMessage="Pozivnica je istekla"
       description="membership-invitation-expired"
     />
@@ -34,7 +33,6 @@ function Countdown({ expiresAt }) {
   const clock = [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':')
 
   return <FormattedMessage
-    id="invitation.expiresIn"
     defaultMessage="Istječe za: {days} d {clock}"
     description="membership-invitation-expiry-countdown"
     values={{ days, clock }}
