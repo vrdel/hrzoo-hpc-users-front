@@ -35,6 +35,10 @@
     "defaultMessage": "Number cannot be less than 1",
     "description": "schema-less-1"
   },
+  "/0fCdZ": {
+    "defaultMessage": "Number of files",
+    "description": "accounting-storage-nfiles"
+  },
   "/0m2o1": {
     "defaultMessage": "Actions",
     "description": "myreq-list-actions"
@@ -1271,6 +1275,10 @@
     "defaultMessage": "Project could not be changed:",
     "description": "managereq-change-changefail-1"
   },
+  "RlL5vx": {
+    "defaultMessage": "Daily snapshots of user storage. Project selection and cumulative display do not affect these graphs.",
+    "description": "accounting-storage-snapshots"
+  },
   "Rp+0kw": {
     "defaultMessage": "Project is not active, therefore it is not possible to invite collaborators",
     "description": "userstable-croris-toast-invite-fail"
@@ -2374,6 +2382,10 @@
   "xcGRIN": {
     "defaultMessage": "Assigned resource type:",
     "description": "manreq-change-request-resources"
+  },
+  "xlF28H": {
+    "defaultMessage": "Storage used (MB)",
+    "description": "accounting-storage-mb"
   },
   "xzEckc": {
     "defaultMessage": "Chemistry",

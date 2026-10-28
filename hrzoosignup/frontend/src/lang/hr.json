@@ -35,6 +35,10 @@
     "defaultMessage": "Broj ne može biti manji od 1",
     "description": "schema-less-1"
   },
+  "/0fCdZ": {
+    "defaultMessage": "Broj datoteka",
+    "description": "accounting-storage-nfiles"
+  },
   "/0m2o1": {
     "defaultMessage": "Radnje",
     "description": "myreq-list-actions"
@@ -1271,6 +1275,10 @@
     "defaultMessage": "Projekt nije bilo moguće promijeniti:",
     "description": "managereq-change-changefail-1"
   },
+  "RlL5vx": {
+    "defaultMessage": "Dnevne snimke korisničke pohrane. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu.",
+    "description": "accounting-storage-snapshots"
+  },
   "Rp+0kw": {
     "defaultMessage": "Projekt nije aktivan pa nije moguće pozivati suradnike",
     "description": "userstable-croris-toast-invite-fail"
@@ -2374,6 +2382,10 @@
   "xcGRIN": {
     "defaultMessage": "Dodijeljeni tip resursa:",
     "description": "manreq-change-request-resources"
+  },
+  "xlF28H": {
+    "defaultMessage": "Zauzeće pohrane (MB)",
+    "description": "accounting-storage-mb"
   },
   "xzEckc": {
     "defaultMessage": "Kemija",

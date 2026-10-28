@@ -21,7 +21,10 @@ import {
 } from "react-bootstrap";
 import { useNavigate, NavLink } from 'react-router';
 import { PageTitle } from 'Components/PageTitle';
-import { XAxis, YAxis, CartesianGrid, Bar, BarChart, Tooltip } from 'recharts';
+import {
+  XAxis, YAxis, CartesianGrid, Bar, BarChart, Tooltip,
+  Line, LineChart, ResponsiveContainer
+} from 'recharts';
 import { toast } from 'react-toastify';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSquare } from "@fortawesome/free-solid-svg-icons";
@@ -250,6 +253,67 @@ const filterTime = ( data, selectedYear, useDefaultTimeRange ) => {
     })
   }
   return result
+}
+
+
+const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange }) => {
+  const intl = useIntl()
+  const metrics = [
+    {
+      field: "storage_user_mb",
+      label: intl.formatMessage({ defaultMessage: "Zauzeće pohrane (MB)", description: "accounting-storage-mb" }),
+      unit: "MB"
+    },
+    {
+      field: "storage_user_nfiles",
+      label: intl.formatMessage({ defaultMessage: "Broj datoteka", description: "accounting-storage-nfiles" }),
+      unit: undefined
+    }
+  ]
+  const resourceNames = { supek: "Supek", cloud: "Vrančić", padobran: "Padobran", jupyter: "Jupyter", galaxy: "Galaxy" }
+
+  return (
+    <>
+      <p className="text-muted mt-3">
+        <FormattedMessage
+          defaultMessage="Dnevne snimke korisničke pohrane. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu."
+          description="accounting-storage-snapshots"
+        />
+      </p>
+      { Object.entries(storage).map(([resource, rows]) => metrics.map(({ field, label, unit }) => (
+        rows.some(row => row[field] != null) &&
+          <Row key={ `${resource}-${field}` } className="mb-4">
+            <h4>{ resourceNames[resource] || resource } — { label }</h4>
+            <div style={{ width: "100%", height: 300 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={ filterTime(rows, selectedYear, useDefaultTimeRange) }
+                  margin={{ top: 10, right: 30, left: 30, bottom: 5 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="date" minTickGap={ 30 } />
+                  <YAxis
+                    domain={ [0, "auto"] }
+                    tickFormatter={ value => intl.formatNumber(value, { notation: "compact" }) }
+                  />
+                  <Tooltip formatter={ value => unit ? `${intl.formatNumber(value)} ${unit}` : intl.formatNumber(value) } />
+                  <Line
+                    type="linear"
+                    dataKey={ field }
+                    name={ label }
+                    stroke="#12436D"
+                    strokeWidth={ 2 }
+                    dot={{ r: 2 }}
+                    activeDot={{ r: 4 }}
+                    connectNulls={ false }
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </Row>
+      ))) }
+    </>
+  )
 }
 
 
@@ -531,8 +595,9 @@ export const MyAccounting = () => {
         }
       }
       setListProjects(Array.from(new Set([...supek_cpu, ...supek_gpu, ...padobran, ...galaxy, ...jupyter_cpu, ...jupyter_gpu])).sort())
+      Object.values(data.storage || {}).forEach(rows => rows.forEach(row => _years.add(row.month.substring(3))))
       setYears(Array.from(_years))
-      setProjectsMapping(data["projects_mapping"])
+      setProjectsMapping(data["projects_mapping"] || {})
     }
   }, [status, data, subsetOfProjects, showCumulative])
 
@@ -661,7 +726,17 @@ export const MyAccounting = () => {
           </Row>
         )
 
-      if (supekCPUProjects.length == 0 && supekGPUProjects.length == 0 && padobranProjects.length == 0 && galaxyProjects.length == 0 && jupyterCPUProjects.length == 0 && jupyterGPUProjects.length == 0)
+      if (Object.values(data.storage || {}).some(rows => rows.length > 0))
+        groups.push(
+          <StorageGraphs
+            key="storage"
+            storage={ data.storage }
+            selectedYear={ selectedYear }
+            useDefaultTimeRange={ useDefaultTimeRange }
+          />
+        )
+
+      if (groups.length == 0)
         return (
           <>
             <Row>
@@ -693,13 +768,13 @@ export const MyAccounting = () => {
                 <ButtonGroup
                   className="d-flex align-items-center justify-content-between"
                 >
-                  <Button
+                  { listProjects.length > 0 && <Button
                     variant="secondary"
                     className="me-2 rounded"
                     onClick={ () => setShowCumulative(!showCumulative) }
                   >
                     { showCumulative ? monthlyDisplay : cumulativeDisplay }
-                  </Button>
+                  </Button> }
                   <SelectYearButton
                     years={ years }
                     isOpenYear={ isOpenYear }
@@ -709,7 +784,7 @@ export const MyAccounting = () => {
                     useDefaultTimeRange={ useDefaultTimeRange }
                     setUseDefaultTimeRange={ setUseDefaultTimeRange }
                   />
-                  <SelectProjectButton
+                  { listProjects.length > 0 && <SelectProjectButton
                     projects={ listProjects }
                     subsetProjects={ subsetOfProjects }
                     isOpen={ isOpen }
@@ -719,7 +794,7 @@ export const MyAccounting = () => {
                     setPopoverOpen={ setPopoverOpen }
                     intl={ intl }
                     projectsMapping={ projectsMapping }
-                  />
+                  /> }
                 </ButtonGroup>
               </PageTitle>
             </Row>
