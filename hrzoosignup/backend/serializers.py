@@ -194,6 +194,8 @@ class UsageSerializer(serializers.Serializer):
     ngpus = serializers.CharField(required=False, allow_blank=True)
     jupyter_cpu_h = serializers.FloatField(required=False)
     jupyter_gpu_h = serializers.FloatField(required=False)
+    storage_user_nfiles = serializers.IntegerField(required=False, min_value=0)
+    storage_user_mb = serializers.IntegerField(required=False, min_value=0)
     instance_id = serializers.CharField(required=False, allow_blank=True)
     flavor = serializers.CharField(required=False, allow_blank=True)
     vcpus = serializers.CharField(required=False, allow_blank=True)
