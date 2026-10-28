@@ -223,6 +223,11 @@ class Usage:
                     ).order_by("-date_joined")
 
                     for user_project in user_projects:
+                        if (not user_project.project.staff_resources_type and
+                            user_project.project.state.name in ['submit',
+                                                                'deny']):
+                            continue
+
                         tags = [
                             item["value"] for item in
                             user_project.project.staff_resources_type
