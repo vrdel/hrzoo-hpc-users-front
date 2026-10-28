@@ -159,6 +159,18 @@ def extra_usage_for_leader():
 
 
 class ResourceUsageTests(TestCase):
+    def monthly_data(self, data):
+        result = {}
+        for resource, usage in data.items():
+            if resource == "projects_mapping":
+                result[resource] = usage
+            else:
+                self.assertIn("weekly", usage)
+                self.assertIn("weekly_cumulative", usage)
+                result[resource] = {key: value for key, value in usage.items()
+                                    if key not in ("weekly", "weekly_cumulative")}
+        return result
+
     def setUp(self):
         create_mock_db()
         self.view = views.ResourceUsage.as_view()
@@ -176,7 +188,7 @@ class ResourceUsageTests(TestCase):
         force_authenticate(request, user=self.user)
         response = self.view(request)
         self.assertEqual(
-            response.data, {
+            self.monthly_data(response.data), {
                 "supek": {
                     "cumulative": {
                         "cpuh": [
@@ -337,7 +349,7 @@ class ResourceUsageTests(TestCase):
         force_authenticate(request, user=user)
         response = self.view(request)
         self.assertEqual(
-            response.data, {
+            self.monthly_data(response.data), {
                 "jupyter": {
                     "cumulative": {
                         "cpuh": [

@@ -46,15 +46,7 @@ def _is_user_lead(user):
 
 
 def _is_usage_empty(usage):
-    usage_keys = set()
-    for item in usage:
-        usage_keys.update(list(item.keys()))
-
-    if len(usage_keys) == 1 and usage_keys == {"month"}:
-        return True
-
-    else:
-        return False
+    return not any(set(item) - {"month", "week"} for item in usage)
 
 
 def _get_dates(df):
@@ -70,7 +62,15 @@ def _get_dates(df):
     ]
 
 
-def _generate_usage(df, dates, iterable=None, per_user=False):
+def _get_weeks(df):
+    first = df["end_time"].dt.tz_convert(timezone.get_current_timezone()).min().date()
+    first -= datetime.timedelta(days=first.weekday())
+    today = date_today().date()
+    return [first + datetime.timedelta(weeks=i)
+            for i in range((today - first).days // 7 + 1)]
+
+
+def _generate_usage(df, dates, iterable=None, per_user=False, weekly=False):
     """Partition once, then sum only each chart series instead of filtering
     whole dataframes for every resource/month/user combination.
     """
@@ -81,14 +81,21 @@ def _generate_usage(df, dates, iterable=None, per_user=False):
     df["project_end"] = df["bogus_end"].where(
         df["bogus_end"].notna(), df["project_end"]
     )
-    df["end_date"] = df["end_time"].dt.date
-    months = [(date, datetime.date(date.year, date.month,
-                                  calendar.monthrange(date.year, date.month)[1]))
+    ended_at = df["end_time"]
+    if weekly:
+        ended_at = ended_at.dt.tz_convert(timezone.get_current_timezone())
+    df["end_date"] = ended_at.dt.date
+    months = [(date, date + datetime.timedelta(days=6) if weekly else
+               datetime.date(date.year, date.month,
+                             calendar.monthrange(date.year, date.month)[1]))
               for date in dates]
+    period_key = "weekly" if weekly else "monthly"
+    cumulative_key = "weekly_cumulative" if weekly else "cumulative"
     for resource, resource_df in df.groupby("resource", sort=False):
         if per_user and resource == "cloud":
             continue
-        series = {kind: [{"month": f"{start.month:02d}/{start.year}"}
+        series = {kind: [{"month": f"{start.month:02d}/{start.year}",
+                          **({"week": start.isoformat()} if weekly else {})}
                          for start, _ in months]
                   for kind in ("cpu_cumulative", "gpu_cumulative", "cpu_monthly", "gpu_monthly")}
         group_key = "user" if per_user else "project"
@@ -126,9 +133,9 @@ def _generate_usage(df, dates, iterable=None, per_user=False):
                 continue
             monthly = series[f"{prefix}_monthly"]
             if not _is_usage_empty(monthly):
-                chart = output.setdefault(resource, {"cumulative": {}, "monthly": {}})
-                chart["cumulative"][metric] = series[f"{prefix}_cumulative"]
-                chart["monthly"][metric] = monthly
+                chart = output.setdefault(resource, {cumulative_key: {}, period_key: {}})
+                chart[cumulative_key][metric] = series[f"{prefix}_cumulative"]
+                chart[period_key][metric] = monthly
     return output
 
 
@@ -188,6 +195,13 @@ def _project_info(records, include_storage=False):
     df = _usage_frame(records)
     output = _generate_usage(df, _get_dates(df)) if not df.empty else {}
     if include_storage:
+        if not df.empty:
+            weekly = _generate_usage(df, _get_weeks(df), weekly=True)
+            for resource, usage in weekly.items():
+                output.setdefault(resource, {"cumulative": {}, "monthly": {}}).update(usage)
+            for usage in output.values():
+                usage.setdefault("weekly", {})
+                usage.setdefault("weekly_cumulative", {})
         storage = _generate_storage_usage(df)
         if storage:
             output["storage"] = storage

@@ -63,7 +63,10 @@ class StorageAccountingTests(SimpleTestCase):
             leader = accounting._project_info(None)
             personal = accounting._project_info(None, include_storage=True)
         self.assertNotIn("storage", leader)
-        self.assertEqual(personal["supek"], leader["supek"])
+        for mode in ("monthly", "cumulative"):
+            self.assertEqual(personal["supek"][mode], leader["supek"][mode])
+        self.assertNotIn("weekly", leader["supek"])
+        self.assertIn("weekly", personal["supek"])
         self.assertEqual(personal["supek"]["monthly"]["cpuh"], [
             {"month": "10/2026", "project-a": 8}
         ])
@@ -87,3 +90,39 @@ class StorageAccountingTests(SimpleTestCase):
         records.filter.return_value.order_by.assert_called_once_with("end_time", "pk")
         self.assertEqual(set(result), {"storage", "projects_mapping"})
         self.assertEqual(result["storage"]["supek"][0]["storage_user_mb"], 0)
+
+    def test_weekly_compute_uses_local_monday_boundaries_and_cumulative_values(self):
+        df = self.frame([
+            {"end_time": pd.Timestamp("2026-10-04T21:59:59Z"), "cpuh": 4, "gpuh": 2},
+            {"end_time": pd.Timestamp("2026-10-04T22:00:00Z"), "cpuh": 6, "gpuh": 3},
+        ])
+        dates = [datetime.date(2026, 9, 28), datetime.date(2026, 10, 5)]
+        result = accounting._generate_usage(df, dates, weekly=True)["supek"]
+        self.assertEqual(result["weekly"]["cpuh"], [
+            {"month": "09/2026", "week": "2026-09-28", "project-a": 4},
+            {"month": "10/2026", "week": "2026-10-05", "project-a": 6},
+        ])
+        self.assertEqual(result["weekly_cumulative"]["cpuh"][-1]["project-a"], 10)
+        self.assertEqual(result["weekly"]["gpuh"][-1]["project-a"], 3)
+
+    def test_week_axis_includes_empty_weeks_and_crosses_calendar_year(self):
+        df = self.frame([{"end_time": pd.Timestamp("2025-12-31T22:59:59Z")}])
+        with patch.object(accounting, "date_today", return_value=pd.Timestamp("2026-01-12T00:00:00Z")):
+            dates = accounting._get_weeks(df)
+        self.assertEqual(dates, [datetime.date(2025, 12, 29),
+                                 datetime.date(2026, 1, 5), datetime.date(2026, 1, 12)])
+
+    def test_weekly_jupyter_fields_project_end_and_fractional_threshold(self):
+        df = self.frame([
+            {"resource": "jupyter", "jupyter_cpuh": .6, "jupyter_gpuh": 2,
+             "project_end": datetime.date(2026, 10, 11)},
+            {"resource": "jupyter", "jupyter_cpuh": .6, "jupyter_gpuh": 0,
+             "project_end": datetime.date(2026, 10, 11)},
+        ])
+        result = accounting._generate_usage(df, [datetime.date(2026, 10, 5),
+                                                  datetime.date(2026, 10, 12)], weekly=True)["jupyter"]
+        self.assertEqual(result["weekly"]["cpuh"][0]["project-a"], 1)
+        self.assertEqual(result["weekly"]["gpuh"][0]["project-a"], 2)
+        self.assertEqual(result["weekly_cumulative"]["cpuh"][1], {
+            "month": "10/2026", "week": "2026-10-12",
+        })

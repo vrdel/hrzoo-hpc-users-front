@@ -75,6 +75,10 @@
     "defaultMessage": "Foreign Collaborator",
     "description": "users-table-general-collaborator-foreign"
   },
+  "/xJny+": {
+    "defaultMessage": "Display interval",
+    "description": "accounting-period-label"
+  },
   "097q+e": {
     "defaultMessage": "Project state:",
     "description": "managereq-change-process-title-3"
@@ -122,10 +126,6 @@
   "1MRvzG": {
     "defaultMessage": "Please contact us at",
     "description": "saml2-not-allowed-alertmulti-2"
-  },
-  "1WRBbh": {
-    "defaultMessage": "Monthly user storage: the last available snapshot in each month. Project selection and cumulative display do not affect these graphs.",
-    "description": "accounting-storage-snapshots"
   },
   "1YGy6A": {
     "defaultMessage": "Type:",
@@ -234,6 +234,10 @@
   "3afKCi": {
     "defaultMessage": "Processing of user request",
     "description": "managereq-change-modal-title-2"
+  },
+  "3je74v": {
+    "defaultMessage": "User storage: the last available snapshot in each selected period. Weeks start on Monday. Project selection and cumulative display do not affect these graphs.",
+    "description": "accounting-storage-snapshots"
   },
   "3m/2wB": {
     "defaultMessage": "Request state:",
@@ -995,6 +999,10 @@
     "defaultMessage": "Active",
     "description": "userlist-button-active"
   },
+  "KowKK9": {
+    "defaultMessage": "Weekly (Monday–Sunday)",
+    "description": "accounting-period-weekly"
+  },
   "KssuSi": {
     "defaultMessage": "By logging into the system, you confirm that you accept",
     "description": "loginofficial-termsstring"
@@ -1723,6 +1731,10 @@
     "defaultMessage": "University Computing Centre",
     "description": "footer-srce"
   },
+  "e77BY8": {
+    "defaultMessage": "Weekly display",
+    "description": "accounting-weekly-display"
+  },
   "e7gwGo": {
     "defaultMessage": "Key fingerprint",
     "description": "publickeys-list-fingerprint"
@@ -2018,6 +2030,10 @@
   "md/SoN": {
     "defaultMessage": "Thesis project",
     "description": "project-type-thesis"
+  },
+  "mlgVMF": {
+    "defaultMessage": "Monthly",
+    "description": "accounting-period-monthly"
   },
   "moaMHd": {
     "defaultMessage": "User's email copied to clipboard",

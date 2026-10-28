@@ -75,6 +75,10 @@
     "defaultMessage": "Strani suradnik",
     "description": "users-table-general-collaborator-foreign"
   },
+  "/xJny+": {
+    "defaultMessage": "Razdoblje prikaza",
+    "description": "accounting-period-label"
+  },
   "097q+e": {
     "defaultMessage": "Stanje projekta:",
     "description": "managereq-change-process-title-3"
@@ -122,10 +126,6 @@
   "1MRvzG": {
     "defaultMessage": "Molimo obratite se na",
     "description": "saml2-not-allowed-alertmulti-2"
-  },
-  "1WRBbh": {
-    "defaultMessage": "Mjesečna korisnička pohrana: posljednja dostupna snimka u mjesecu. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu.",
-    "description": "accounting-storage-snapshots"
   },
   "1YGy6A": {
     "defaultMessage": "Vrsta:",
@@ -234,6 +234,10 @@
   "3afKCi": {
     "defaultMessage": "Obrada korisničkog zahtjeva",
     "description": "managereq-change-modal-title-2"
+  },
+  "3je74v": {
+    "defaultMessage": "Korisnička pohrana: posljednja dostupna snimka u odabranom razdoblju. Tjedni počinju ponedjeljkom. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu.",
+    "description": "accounting-storage-snapshots"
   },
   "3m/2wB": {
     "defaultMessage": "Stanje zahtjeva:",
@@ -995,6 +999,10 @@
     "defaultMessage": "Aktivni",
     "description": "userlist-button-active"
   },
+  "KowKK9": {
+    "defaultMessage": "Tjedno (ponedjeljak – nedjelja)",
+    "description": "accounting-period-weekly"
+  },
   "KssuSi": {
     "defaultMessage": "Prijavom u sustav potvrđujete da prihvaćate",
     "description": "loginofficial-termsstring"
@@ -1723,6 +1731,10 @@
     "defaultMessage": "Sveučilišni računski centar (Srce)",
     "description": "footer-srce"
   },
+  "e77BY8": {
+    "defaultMessage": "Tjedni prikaz",
+    "description": "accounting-weekly-display"
+  },
   "e7gwGo": {
     "defaultMessage": "Digitalni otisak ključa",
     "description": "publickeys-list-fingerprint"
@@ -2018,6 +2030,10 @@
   "md/SoN": {
     "defaultMessage": "Izrada{br}rada",
     "description": "project-type-thesis"
+  },
+  "mlgVMF": {
+    "defaultMessage": "Mjesečno",
+    "description": "accounting-period-monthly"
   },
   "moaMHd": {
     "defaultMessage": "Email korisnika kopiran u međuspremnik",

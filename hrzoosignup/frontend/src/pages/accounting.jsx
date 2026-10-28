@@ -192,7 +192,7 @@ const Legend = ({ entities, subset, mapping}) => {
 }
 
 
-const UsageBarChart = ({ data, entities, listEntities, stackId }) => {
+const UsageBarChart = ({ data, entities, listEntities, stackId, timeKey = "month" }) => {
   const graph_width = 1650
 
   return (
@@ -209,7 +209,7 @@ const UsageBarChart = ({ data, entities, listEntities, stackId }) => {
     >
       <CartesianGrid strokeDasharray="3 3" />
       <Tooltip />
-      <XAxis dataKey="month" />
+      <XAxis dataKey={ timeKey } />
       <YAxis padding={{ top: 10 }} />
       {
         entities.map((item, index) =>
@@ -239,7 +239,7 @@ const UsageBarChart = ({ data, entities, listEntities, stackId }) => {
 }
 
 
-const filterTime = ( data, selectedYear, useDefaultTimeRange ) => {
+const filterTime = ( data = [], selectedYear, useDefaultTimeRange ) => {
   let result = data
   if (selectedYear) {
     result = data.filter((item) => {
@@ -256,19 +256,27 @@ const filterTime = ( data, selectedYear, useDefaultTimeRange ) => {
 }
 
 
-const monthlyStorage = (rows, field) => {
+const storageByPeriod = (rows, field, weekly) => {
   const months = new Map()
   const sortedRows = [...rows].sort((a, b) => a.date.localeCompare(b.date))
   // Storage is a snapshot: keep the last available value, including zero.
   sortedRows.forEach(row => {
-    if (row[field] != null)
-      months.set(row.month, { month: row.month, [field]: row[field] })
+    if (row[field] != null) {
+      if (weekly) {
+        const start = new Date(`${row.date}T00:00:00Z`)
+        start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7)
+        const week = start.toISOString().substring(0, 10)
+        months.set(week, { week, month: `${week.substring(5, 7)}/${week.substring(0, 4)}`, [field]: row[field] })
+      } else {
+        months.set(row.month, { month: row.month, [field]: row[field] })
+      }
+    }
   })
   return Array.from(months.values())
 }
 
 
-const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange }) => {
+const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange, weekly = false }) => {
   const intl = useIntl()
   const metrics = [
     {
@@ -288,7 +296,7 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange }) => {
     <>
       <p className="text-muted mt-3">
         <FormattedMessage
-          defaultMessage="Mjesečna korisnička pohrana: posljednja dostupna snimka u mjesecu. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu."
+          defaultMessage="Korisnička pohrana: posljednja dostupna snimka u odabranom razdoblju. Tjedni počinju ponedjeljkom. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu."
           description="accounting-storage-snapshots"
         />
       </p>
@@ -299,11 +307,11 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange }) => {
             <div style={{ width: "100%", height: 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={ filterTime(monthlyStorage(rows, field), selectedYear, useDefaultTimeRange) }
+                  data={ filterTime(storageByPeriod(rows, field, weekly), selectedYear, useDefaultTimeRange) }
                   margin={{ top: 10, right: 30, left: 30, bottom: 5 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" minTickGap={ 30 } />
+                  <XAxis dataKey={ weekly ? "week" : "month" } minTickGap={ 30 } />
                   <YAxis
                     domain={ [0, "auto"] }
                     tickFormatter={ value => intl.formatNumber(value, { notation: "compact" }) }
@@ -489,6 +497,8 @@ export const MyAccounting = () => {
   const [jupyterCPUProjects, setJupyterCPUProjects] = useState([])
   const [jupyterGPUProjects, setJupyterGPUProjects] = useState([])
   const [showCumulative, setShowCumulative] = useState(false)
+  const [showWeekly, setShowWeekly] = useState(false)
+  const mode = showWeekly ? (showCumulative ? "weekly_cumulative" : "weekly") : (showCumulative ? "cumulative" : "monthly")
   const [listProjects, setListProjects] = useState([])
   const [subsetOfProjects, setSubsetOfProjects] = useState([])
   const [isOpen, setIsOpen] = useState(false)
@@ -525,88 +535,37 @@ export const MyAccounting = () => {
 
   useEffect(() => {
     if (status == "success" && data) {
-      let supek_cpu = new Set()
-      let supek_gpu = new Set()
-      let _years = new Set()
-      let padobran = new Set()
-      let galaxy = new Set()
-      let jupyter_cpu = new Set()
-      let jupyter_gpu = new Set()
-      if ("supek" in data) {
-        if ("cpuh" in data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-          supek_cpu = new Set(data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => Object.keys(item)).flat())
-          supek_cpu.delete("month")
-          _years = new Set([ ..._years, ...data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => item["month"].substring(3)) ])
-          if (subsetOfProjects.length > 0)
-            setSupekCPUProjects([...supek_cpu].filter(proj => subsetOfProjects.indexOf(proj) >= 0))
-
-          else
-            setSupekCPUProjects(Array.from(supek_cpu).sort())
-        }
-
-        if ("gpuh" in data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-          supek_gpu = new Set(data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => Object.keys(item)).flat())
-          supek_gpu.delete("month")
-          _years = new Set([ ..._years, ...data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => item["month"].substring(3)) ])
-          if (subsetOfProjects.length > 0)
-            setSupekGPUProjects([...supek_gpu].filter(proj => subsetOfProjects.indexOf(proj) >= 0))
-
-          else
-            setSupekGPUProjects(Array.from(supek_gpu).sort())
-        }
-      }
-
-      if ("padobran" in data) {
-        padobran = new Set(data["padobran"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => Object.keys(item)).flat())
-        padobran.delete("month")
-        _years = new Set([ ..._years, ...data["padobran"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => item["month"].substring(3)) ])
-        if (subsetOfProjects.length > 0)
-          setPadobranProjects([...padobran].filter(proj => subsetOfProjects.indexOf(proj) >= 0))
-
-        else
-          setPadobranProjects(Array.from(padobran).sort())
-      }
-
-      if ("galaxy" in data) {
-        galaxy = new Set(data["galaxy"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => Object.keys(item)).flat())
-        galaxy.delete("month")
-        _years = new Set([ ..._years, ...data["galaxy"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => item["month"].substring(3)) ])
-        if (subsetOfProjects.length > 0)
-          setGalaxyProjects([...galaxy].filter(proj => subsetOfProjects.indexOf(proj) >= 0))
-
-        else
-          setGalaxyProjects(Array.from(galaxy).sort())
-      }
-
-      if ("jupyter" in data) {
-        if ("cpuh" in data["jupyter"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-          jupyter_cpu = new Set(data["jupyter"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => Object.keys(item)).flat())
-          jupyter_cpu.delete("month")
-          _years = new Set([ ..._years, ...data["jupyter"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => item["month"].substring(3)) ])
-          if (subsetOfProjects.length > 0)
-            setJupyterCPUProjects([...jupyter_cpu].filter(proj => subsetOfProjects.indexOf(proj) >= 0))
-
-          else
-            setJupyterCPUProjects(Array.from(jupyter_cpu).sort())
-        }
-
-        if ("gpuh" in data["jupyter"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-          jupyter_gpu = new Set(data["jupyter"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => Object.keys(item)).flat())
-          jupyter_gpu.delete("month")
-          _years = new Set([ ..._years, ...data["jupyter"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => item["month"].substring(3)) ])
-          if (subsetOfProjects.length > 0)
-            setJupyterGPUProjects([...jupyter_gpu].filter(proj => subsetOfProjects.indexOf(proj) >= 0))
-
-          else
-            setJupyterGPUProjects(Array.from(jupyter_gpu).sort())
-        }
-      }
-      setListProjects(Array.from(new Set([...supek_cpu, ...supek_gpu, ...padobran, ...galaxy, ...jupyter_cpu, ...jupyter_gpu])).sort())
-      Object.values(data.storage || {}).forEach(rows => rows.forEach(row => _years.add(row.month.substring(3))))
-      setYears(Array.from(_years))
-      setProjectsMapping(data["projects_mapping"] || {})
+      const projects = new Set()
+      const availableYears = new Set()
+      const charts = [
+        ["supek", "cpuh", setSupekCPUProjects],
+        ["supek", "gpuh", setSupekGPUProjects],
+        ["padobran", "cpuh", setPadobranProjects],
+        ["galaxy", "cpuh", setGalaxyProjects],
+        ["jupyter", "cpuh", setJupyterCPUProjects],
+        ["jupyter", "gpuh", setJupyterGPUProjects]
+      ]
+      charts.forEach(([resource, metric, setProjects]) => {
+        const rows = data[resource]?.[mode]?.[metric] || []
+        const entities = new Set(rows.flatMap(row => Object.keys(row)))
+        entities.delete("month")
+        entities.delete("week")
+        entities.forEach(project => projects.add(project))
+        rows.forEach(row => availableYears.add(row.month.substring(3)))
+        setProjects(Array.from(entities).filter(project =>
+          subsetOfProjects.length === 0 || subsetOfProjects.includes(project)
+        ).sort())
+      })
+      Object.values(data.storage || {}).forEach(rows => {
+        ["storage_user_mb", "storage_user_nfiles"].forEach(field => {
+          storageByPeriod(rows, field, showWeekly).forEach(row => availableYears.add(row.month.substring(3)))
+        })
+      })
+      setListProjects(Array.from(projects).sort())
+      setYears(Array.from(availableYears).sort())
+      setProjectsMapping(data.projects_mapping || {})
     }
-  }, [status, data, subsetOfProjects, showCumulative])
+  }, [status, data, subsetOfProjects, mode, showWeekly])
 
   if (error) {
     toast.error(
@@ -632,12 +591,13 @@ export const MyAccounting = () => {
             <UsageBarChart
               data={
                 "supek" in data ?
-                  filterTime(data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["supek"][mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
                 :
                   []
               }
               entities={ supekCPUProjects }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="supek-cpuh"
             />
           </Row>
@@ -650,12 +610,13 @@ export const MyAccounting = () => {
             <UsageBarChart
               data={
                 "supek" in data ?
-                  filterTime(data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["supek"][mode]?.["gpuh"], selectedYear, useDefaultTimeRange)
                 :
                   []
               }
               entities={ supekGPUProjects }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="supek-gpuh"
             />
           </Row>
@@ -668,12 +629,13 @@ export const MyAccounting = () => {
             <UsageBarChart
               data={
                 "padobran" in data ?
-                  filterTime(data["padobran"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["padobran"][mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
                 :
                   []
               }
               entities={ padobranProjects }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="padobran"
             />
           </Row>
@@ -686,12 +648,13 @@ export const MyAccounting = () => {
             <UsageBarChart
               data={
                 "galaxy" in data ?
-                  filterTime(data["galaxy"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["galaxy"][mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
                 :
                 []
               }
               entities={ galaxyProjects }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="galaxy"
             />
           </Row>
@@ -704,12 +667,13 @@ export const MyAccounting = () => {
             <UsageBarChart
               data={
                 "jupyter" in data ?
-                  filterTime(data["jupyter"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["jupyter"][mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
                 :
                   []
               }
               entities={ jupyterCPUProjects }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="jupyter-cpuh"
             />
           </Row>
@@ -722,12 +686,13 @@ export const MyAccounting = () => {
             <UsageBarChart
               data={
                 "jupyter" in data ?
-                  filterTime(data["jupyter"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["jupyter"][mode]?.["gpuh"], selectedYear, useDefaultTimeRange)
                 :
                   []
               }
               entities={ jupyterGPUProjects }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="jupyter-gpuh"
             />
           </Row>
@@ -738,9 +703,22 @@ export const MyAccounting = () => {
           <StorageGraphs
             key="storage"
             storage={ data.storage }
+            weekly={ showWeekly }
             selectedYear={ selectedYear }
             useDefaultTimeRange={ useDefaultTimeRange }
           />
+        )
+
+      if (groups.length === 0 && Object.keys(data).some(key => key !== "storage" && key !== "projects_mapping"))
+        groups.push(
+          <Row key="empty-period" className="my-3">
+            <Col className="text-center text-muted p-3">
+              <FormattedMessage
+                description="myaccounting-emptygraphs"
+                defaultMessage="Nema zabilježenog iskorištenja resursa"
+              />
+            </Col>
+          </Row>
         )
 
       if (groups.length == 0)
@@ -780,8 +758,17 @@ export const MyAccounting = () => {
                     className="me-2 rounded"
                     onClick={ () => setShowCumulative(!showCumulative) }
                   >
-                    { showCumulative ? monthlyDisplay : cumulativeDisplay }
+                    { showCumulative ? (showWeekly ? intl.formatMessage({ defaultMessage: "Tjedni prikaz", description: "accounting-weekly-display" }) : monthlyDisplay) : cumulativeDisplay }
                   </Button> }
+                  <Form.Select
+                    className="me-2 w-auto"
+                    aria-label={ intl.formatMessage({ defaultMessage: "Razdoblje prikaza", description: "accounting-period-label" }) }
+                    value={ showWeekly ? "weekly" : "monthly" }
+                    onChange={ event => setShowWeekly(event.target.value === "weekly") }
+                  >
+                    <option value="monthly">{ intl.formatMessage({ defaultMessage: "Mjesečno", description: "accounting-period-monthly" }) }</option>
+                    <option value="weekly">{ intl.formatMessage({ defaultMessage: "Tjedno (ponedjeljak – nedjelja)", description: "accounting-period-weekly" }) }</option>
+                  </Form.Select>
                   <SelectYearButton
                     years={ years }
                     isOpenYear={ isOpenYear }
