@@ -193,48 +193,48 @@ const Legend = ({ entities, subset, mapping}) => {
 
 
 const UsageBarChart = ({ data, entities, listEntities, stackId, timeKey = "month" }) => {
-  const graph_width = 1650
-
   return (
-    <BarChart
-      width={ graph_width }
-      height={ 300 }
-      data={ data }
-      margin={{
-        top: 5,
-        right: 30,
-        left: 20,
-        bottom: 5
-      }}
-    >
-      <CartesianGrid strokeDasharray="3 3" />
-      <Tooltip />
-      <XAxis dataKey={ timeKey } />
-      <YAxis padding={{ top: 10 }} />
-      {
-        entities.map((item, index) =>
-          (index === entities.length - 1) ?
-            <Bar
-              key={ item }
-              dataKey={ item }
-              stackId={ stackId }
-              label={{
-                position: "top",
-                fontSize: 16,
-                fill: "#666"
-              }}
-              fill={ getColor(item, listEntities) }
-            />
-          :
-            <Bar
-              key={ item }
-              dataKey={ item }
-              stackId={ stackId }
-              fill={ getColor(item, listEntities) }
-            />
-        )
-      }
-    </BarChart>
+    <div style={{ width: "100%", height: 300 }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart
+          data={ data }
+          margin={{
+            top: 5,
+            right: 30,
+            left: 20,
+            bottom: 5
+          }}
+        >
+          <CartesianGrid strokeDasharray="3 3" />
+          <Tooltip />
+          <XAxis dataKey={ timeKey } />
+          <YAxis padding={{ top: 10 }} />
+          {
+            entities.map((item, index) =>
+              (index === entities.length - 1) ?
+                <Bar
+                  key={ item }
+                  dataKey={ item }
+                  stackId={ stackId }
+                  label={{
+                    position: "top",
+                    fontSize: 16,
+                    fill: "#666"
+                  }}
+                  fill={ getColor(item, listEntities) }
+                />
+              :
+                <Bar
+                  key={ item }
+                  dataKey={ item }
+                  stackId={ stackId }
+                  fill={ getColor(item, listEntities) }
+                />
+            )
+          }
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   )
 }
 
