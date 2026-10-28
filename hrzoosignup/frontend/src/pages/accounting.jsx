@@ -40,13 +40,19 @@ const colors = ["#12436D", "#28A197", "#801650", "#F46A25", "#3D3D3D", "#A285D1"
 
 const cumulativeDisplay = <FormattedMessage
   description="myaccounting-cumulative-button"
-  defaultMessage="Kumulativni prikaz"
+  defaultMessage="Kumulativno"
 />
 
-const monthlyDisplay = <FormattedMessage
-  description="myaccounting-monthly-button"
-  defaultMessage="Mjesečni prikaz"
-/>
+const accountingPageTitle = (pageTitle, intl, showCumulative, showWeekly = false) => {
+  const view = showCumulative
+    ? showWeekly
+      ? intl.formatMessage({ defaultMessage: "kumulativno tjedno", description: "accounting-title-cumulative-weekly" })
+      : intl.formatMessage({ defaultMessage: "kumulativno mjesečno", description: "accounting-title-cumulative-monthly" })
+    : showWeekly
+      ? intl.formatMessage({ defaultMessage: "tjedno", description: "accounting-title-weekly" })
+      : intl.formatMessage({ defaultMessage: "mjesečno", description: "accounting-title-monthly" })
+  return pageTitle ? `${pageTitle} - ${view}` : pageTitle
+}
 
 const projectsButtonText = <FormattedMessage
   description="myaccounting-projects-button"
@@ -216,7 +222,7 @@ const UsageBarChart = ({ data, entities, listEntities, stackId, timeKey = "month
                   key={ item }
                   dataKey={ item }
                   stackId={ stackId }
-                  label={{
+                  label={timeKey === "week" ? false : {
                     position: "top",
                     fontSize: 11,
                     fill: "#666"
@@ -326,7 +332,7 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange, weekly = fa
                     dataKey={ field }
                     name={ label }
                     fill="#12436D"
-                    label={{ position: "top", fontSize: 11, fill: "#666", formatter: value => formatValue(value, unit) }}
+                    label={weekly ? false : { position: "top", fontSize: 11, fill: "#666", formatter: value => formatValue(value, unit) }}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -516,6 +522,7 @@ export const MyAccounting = () => {
   const [ popoverOpen, setPopoverOpen ] = useState(false)
 
   const intl = useIntl()
+  const displayTitle = accountingPageTitle(pageTitle, intl, showCumulative, showWeekly)
   let navigate = useNavigate()
 
   const { status, data, error } = useQuery({
@@ -731,7 +738,7 @@ export const MyAccounting = () => {
         return (
           <>
             <Row>
-              <PageTitle pageTitle={ pageTitle } />
+              <PageTitle pageTitle={ displayTitle } />
             </Row>
             {
               IsLead() &&
@@ -755,17 +762,10 @@ export const MyAccounting = () => {
         return (
           <>
             <Row>
-              <PageTitle pageTitle={ pageTitle }>
+              <PageTitle pageTitle={ displayTitle }>
                 <ButtonGroup
                   className="d-flex align-items-center justify-content-between"
                 >
-                  { listProjects.length > 0 && <Button
-                    variant="secondary"
-                    className="me-2 rounded"
-                    onClick={ () => setShowCumulative(!showCumulative) }
-                  >
-                    { showCumulative ? (showWeekly ? intl.formatMessage({ defaultMessage: "Tjedni prikaz", description: "accounting-weekly-display" }) : monthlyDisplay) : cumulativeDisplay }
-                  </Button> }
                   <Form.Select
                     className="me-2 w-auto"
                     aria-label={ intl.formatMessage({ defaultMessage: "Razdoblje prikaza", description: "accounting-period-label" }) }
@@ -773,8 +773,17 @@ export const MyAccounting = () => {
                     onChange={ event => setShowWeekly(event.target.value === "weekly") }
                   >
                     <option value="monthly">{ intl.formatMessage({ defaultMessage: "Mjesečno", description: "accounting-period-monthly" }) }</option>
-                    <option value="weekly">{ intl.formatMessage({ defaultMessage: "Tjedno (ponedjeljak – nedjelja)", description: "accounting-period-weekly" }) }</option>
+                    <option value="weekly">{ intl.formatMessage({ defaultMessage: "Tjedno", description: "accounting-period-weekly" }) }</option>
                   </Form.Select>
+                  { listProjects.length > 0 && <Button
+                    variant={ showCumulative ? "secondary" : "outline-secondary" }
+                    active={ showCumulative }
+                    aria-pressed={ showCumulative }
+                    className="me-2 rounded"
+                    onClick={ () => setShowCumulative(!showCumulative) }
+                  >
+                    { cumulativeDisplay }
+                  </Button> }
                   <SelectYearButton
                     years={ years }
                     isOpenYear={ isOpenYear }
@@ -819,7 +828,7 @@ export const MyAccounting = () => {
     }
   } else {
     return (
-      <AccountingSpinner pageTitle={ pageTitle } />
+      <AccountingSpinner pageTitle={ displayTitle } />
     )
   }
 }
@@ -847,6 +856,7 @@ export const ProjectUsersAccounting = () => {
   const [ projectsMapping, setProjectsMapping ] = useState(new Object())
 
   const intl = useIntl()
+  const displayTitle = accountingPageTitle(pageTitle, intl, showCumulative)
   let navigate = useNavigate()
 
   const { status, data, error } = useQuery({
@@ -1141,7 +1151,7 @@ export const ProjectUsersAccounting = () => {
         return (
           <>
             <Row>
-              <PageTitle pageTitle={ pageTitle }>
+              <PageTitle pageTitle={ displayTitle }>
                 <ButtonGroup
                   className="d-flex align-items-center justify-content-between"
                 >
@@ -1191,16 +1201,18 @@ export const ProjectUsersAccounting = () => {
         return (
           <>
             <Row>
-              <PageTitle pageTitle={ pageTitle }>
+              <PageTitle pageTitle={ displayTitle }>
                 <ButtonGroup
                   className="d-flex align-items-center justify-content-between"
                 >
                   <Button
-                    variant="secondary"
+                    variant={ showCumulative ? "secondary" : "outline-secondary" }
+                    active={ showCumulative }
+                    aria-pressed={ showCumulative }
                     className="me-2 rounded"
                     onClick={ () => setShowCumulative(!showCumulative) }
                   >
-                    { showCumulative ? monthlyDisplay : cumulativeDisplay }
+                    { cumulativeDisplay }
                   </Button>
                   <UsersButton />
                   <SelectYearButton
@@ -1246,7 +1258,7 @@ export const ProjectUsersAccounting = () => {
     }
   } else
     return (
-      <AccountingSpinner pageTitle={ pageTitle } />
+      <AccountingSpinner pageTitle={ displayTitle } />
     )
 }
 
@@ -1271,6 +1283,7 @@ export const ProjectAccounting = () => {
   const [ popoverOpen, setPopoverOpen ] = useState(false)
 
   const intl = useIntl()
+  const displayTitle = accountingPageTitle(pageTitle, intl, showCumulative)
   let navigate = useNavigate()
 
   const { status, data, error } = useQuery({
@@ -1478,16 +1491,18 @@ export const ProjectAccounting = () => {
         return (
           <>
             <Row>
-              <PageTitle pageTitle={ pageTitle }>
+              <PageTitle pageTitle={ displayTitle }>
                 <ButtonGroup
                   className="d-flex align-items-center justify-content-between"
                 >
                   <Button
-                    variant="secondary"
+                    variant={ showCumulative ? "secondary" : "outline-secondary" }
+                    active={ showCumulative }
+                    aria-pressed={ showCumulative }
                     className="me-2 rounded"
                     onClick={ () => setShowCumulative(!showCumulative) }
                   >
-                    { showCumulative ? monthlyDisplay : cumulativeDisplay }
+                    { cumulativeDisplay }
                   </Button>
                   <SelectYearButton
                     years={ years }
@@ -1535,16 +1550,18 @@ export const ProjectAccounting = () => {
         return (
           <>
             <Row>
-              <PageTitle pageTitle={ pageTitle }>
+              <PageTitle pageTitle={ displayTitle }>
                 <ButtonGroup
                   className="d-flex align-items-center justify-content-between"
                 >
                   <Button
-                    variant="secondary"
+                    variant={ showCumulative ? "secondary" : "outline-secondary" }
+                    active={ showCumulative }
+                    aria-pressed={ showCumulative }
                     className="me-2 rounded"
                     onClick={ () => setShowCumulative(!showCumulative) }
                   >
-                    { showCumulative ? monthlyDisplay : cumulativeDisplay }
+                    { cumulativeDisplay }
                   </Button>
                   <SelectYearButton
                     years={ years }
@@ -1590,6 +1607,6 @@ export const ProjectAccounting = () => {
     }
   } else
     return (
-      <AccountingSpinner pageTitle={ pageTitle } />
+      <AccountingSpinner pageTitle={ displayTitle } />
     )
 }

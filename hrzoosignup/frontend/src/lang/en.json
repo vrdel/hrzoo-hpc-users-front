@@ -127,6 +127,10 @@
     "defaultMessage": "Please contact us at",
     "description": "saml2-not-allowed-alertmulti-2"
   },
+  "1P7wKz": {
+    "defaultMessage": "monthly",
+    "description": "accounting-title-monthly"
+  },
   "1YGy6A": {
     "defaultMessage": "Type:",
     "description": "generalproject-type"
@@ -258,6 +262,10 @@
   "43Vm52": {
     "defaultMessage": "AAI identifier copied to clipboard",
     "description": "popover-username-copy-ok"
+  },
+  "4Au5xD": {
+    "defaultMessage": "Cumulative",
+    "description": "myaccounting-cumulative-button"
   },
   "4CJjmv": {
     "defaultMessage": "Last name",
@@ -775,6 +783,10 @@
     "defaultMessage": "Processing user request",
     "description": "manreq-change-modaltitle"
   },
+  "F5zhY7": {
+    "defaultMessage": "cumulative monthly",
+    "description": "accounting-title-cumulative-monthly"
+  },
   "FPhsMI": {
     "defaultMessage": "Approved:",
     "description": "memberships-project-approved"
@@ -882,6 +894,10 @@
   "HJxPuz": {
     "defaultMessage": "User's identifier copied to clipboard",
     "description": "usersins-clipboard-ok"
+  },
+  "HMOB7b": {
+    "defaultMessage": "weekly",
+    "description": "accounting-title-weekly"
   },
   "HUczW1": {
     "defaultMessage": "Psychology",
@@ -1002,10 +1018,6 @@
   "KnyhrF": {
     "defaultMessage": "Active",
     "description": "userlist-button-active"
-  },
-  "KowKK9": {
-    "defaultMessage": "Weekly (Monday–Sunday)",
-    "description": "accounting-period-weekly"
   },
   "KssuSi": {
     "defaultMessage": "By logging into the system, you confirm that you accept",
@@ -1231,6 +1243,10 @@
     "defaultMessage": "CroRIS link",
     "description": "userinfo-croris-url"
   },
+  "QHcUEW": {
+    "defaultMessage": "cumulative weekly",
+    "description": "accounting-title-cumulative-weekly"
+  },
   "QL5paw": {
     "defaultMessage": "There is no data for user in CroRIS system",
     "description": "userinfo-croris-nouserdata"
@@ -1302,6 +1318,10 @@
   "RsRJka": {
     "defaultMessage": "State",
     "description": "project-list-state"
+  },
+  "RzoshA": {
+    "defaultMessage": "Weekly",
+    "description": "accounting-period-weekly"
   },
   "S4cYVl": {
     "defaultMessage": "Approved",
@@ -1910,10 +1930,6 @@
   "iZzQAv": {
     "defaultMessage": "Actions",
     "description": "publickeys-list-actions"
-  },
-  "ifjojK": {
-    "defaultMessage": "Cumulative display",
-    "description": "myaccounting-cumulative-button"
   },
   "izNmIO": {
     "defaultMessage": "Project is not active, so it is not possible to add collaborators",
