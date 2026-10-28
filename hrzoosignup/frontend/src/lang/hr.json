@@ -387,6 +387,10 @@
     "defaultMessage": "Naziv:",
     "description": "projectextend-projectname"
   },
+  "7bXS7I": {
+    "defaultMessage": "Zauzeće pohrane (GB)",
+    "description": "accounting-storage-gb"
+  },
   "7baQax": {
     "defaultMessage": "suradnik",
     "description": "userschange-badge-collab"
@@ -2398,10 +2402,6 @@
   "xcGRIN": {
     "defaultMessage": "Dodijeljeni tip resursa:",
     "description": "manreq-change-request-resources"
-  },
-  "xlF28H": {
-    "defaultMessage": "Zauzeće pohrane (MB)",
-    "description": "accounting-storage-mb"
   },
   "xzEckc": {
     "defaultMessage": "Kemija",

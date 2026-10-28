@@ -218,7 +218,7 @@ const UsageBarChart = ({ data, entities, listEntities, stackId, timeKey = "month
                   stackId={ stackId }
                   label={{
                     position: "top",
-                    fontSize: 16,
+                    fontSize: 11,
                     fill: "#666"
                   }}
                   fill={ getColor(item, listEntities) }
@@ -281,8 +281,9 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange, weekly = fa
   const metrics = [
     {
       field: "storage_user_mb",
-      label: intl.formatMessage({ defaultMessage: "Zauzeće pohrane (MB)", description: "accounting-storage-mb" }),
-      unit: "MB"
+      label: intl.formatMessage({ defaultMessage: "Zauzeće pohrane (GB)", description: "accounting-storage-gb" }),
+      unit: "GB",
+      divisor: 1024
     },
     {
       field: "storage_user_nfiles",
@@ -290,6 +291,7 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange, weekly = fa
       unit: undefined
     }
   ]
+  const formatValue = (value, unit) => intl.formatNumber(value, { maximumFractionDigits: unit ? 2 : 0 })
   const resourceNames = { supek: "Supek", cloud: "Vrančić", padobran: "Padobran", jupyter: "Jupyter", galaxy: "Galaxy" }
 
   return (
@@ -300,27 +302,31 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange, weekly = fa
           description="accounting-storage-snapshots"
         />
       </p>
-      { Object.entries(storage).map(([resource, rows]) => metrics.map(({ field, label, unit }) => (
+      { Object.entries(storage).map(([resource, rows]) => metrics.map(({ field, label, unit, divisor = 1 }) => (
         rows.some(row => row[field] != null) &&
           <Row key={ `${resource}-${field}` } className="mb-4">
             <h4>{ resourceNames[resource] || resource } — { label }</h4>
             <div style={{ width: "100%", height: 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={ filterTime(storageByPeriod(rows, field, weekly), selectedYear, useDefaultTimeRange) }
+                  data={ filterTime(storageByPeriod(rows, field, weekly), selectedYear, useDefaultTimeRange).map(row => (
+                    { ...row, [field]: row[field] / divisor }
+                  )) }
                   margin={{ top: 10, right: 30, left: 30, bottom: 5 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey={ weekly ? "week" : "month" } minTickGap={ 30 } />
                   <YAxis
                     domain={ [0, "auto"] }
+                    padding={{ top: 10 }}
                     tickFormatter={ value => intl.formatNumber(value, { notation: "compact" }) }
                   />
-                  <Tooltip formatter={ value => unit ? `${intl.formatNumber(value)} ${unit}` : intl.formatNumber(value) } />
+                  <Tooltip formatter={ value => unit ? `${formatValue(value, unit)} ${unit}` : formatValue(value, unit) } />
                   <Bar
                     dataKey={ field }
                     name={ label }
                     fill="#12436D"
+                    label={{ position: "top", fontSize: 11, fill: "#666", formatter: value => formatValue(value, unit) }}
                   />
                 </BarChart>
               </ResponsiveContainer>

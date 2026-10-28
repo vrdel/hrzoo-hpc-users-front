@@ -387,6 +387,10 @@
     "defaultMessage": "Project name:",
     "description": "projectextend-projectname"
   },
+  "7bXS7I": {
+    "defaultMessage": "Storage used (GB)",
+    "description": "accounting-storage-gb"
+  },
   "7baQax": {
     "defaultMessage": "collaborator",
     "description": "userschange-badge-collab"
@@ -2398,10 +2402,6 @@
   "xcGRIN": {
     "defaultMessage": "Assigned resource type:",
     "description": "manreq-change-request-resources"
-  },
-  "xlF28H": {
-    "defaultMessage": "Storage used (MB)",
-    "description": "accounting-storage-mb"
   },
   "xzEckc": {
     "defaultMessage": "Chemistry",
