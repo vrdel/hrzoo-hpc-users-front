@@ -57,6 +57,12 @@ def _calculate_cloud_cpuh(data):
     return _calculate_processor_hour(data=data, key="vcpus")
 
 
+def _is_storage_record(data):
+    return any(pd.notna(data.get(field)) for field in (
+        "storage_user_mb", "storage_user_nfiles"
+    ))
+
+
 def _prepare_job_data(data):
     job_data = copy.deepcopy(data)
 
@@ -65,6 +71,10 @@ def _prepare_job_data(data):
 
     if "end_time" in job_data:
         job_data.pop("end_time")
+
+    if _is_storage_record(data):
+        # Mixed chunks share columns; omit compute fields rather than saving nulls.
+        job_data = job_data.drop(labels=["cpuh", "gpuh", "ngpus"], errors="ignore")
 
     return job_data.to_json()
 
@@ -125,20 +135,26 @@ class Usage:
         self.projects.update(projects)
         self.missing_projects.extend(missing_projects)
 
-        if self.resource not in ["jupyter", "cloud"]:
-            df["cpuh"] = df.apply(lambda row: _calculate_cpuh(row), axis=1)
+        # Build separately so storage rows do not introduce NaNs into compute inputs.
+        compute = pd.DataFrame.from_dict({
+            index: record for index, record in enumerate(chunk)
+            if not _is_storage_record(record)
+        }, orient="index")
+        if not compute.empty:
+            if self.resource not in ["jupyter", "cloud"]:
+                df.loc[compute.index, "cpuh"] = compute.apply(_calculate_cpuh, axis=1)
 
-        if self.resource == "cloud":
-            df["cpuh"] = df.apply(
-                lambda row: _calculate_cloud_cpuh(row), axis=1
-            )
+            if self.resource == "cloud":
+                df.loc[compute.index, "cpuh"] = compute.apply(
+                    _calculate_cloud_cpuh, axis=1
+                )
 
-        if self.resource in ["supek", "cloud"]:
-            df["gpuh"] = df.apply(lambda row: _calculate_gpuh(row), axis=1)
-            df["ngpus"] = df.apply(
-                lambda row: row["ngpus"] if "ngpus" in row else None,
-                axis=1
-            )
+            if self.resource in ["supek", "cloud"]:
+                df.loc[compute.index, "gpuh"] = compute.apply(_calculate_gpuh, axis=1)
+                df.loc[compute.index, "ngpus"] = compute.apply(
+                    lambda row: row["ngpus"] if "ngpus" in row else None,
+                    axis=1
+                )
 
         df["end_time"] = df.apply(
             lambda row: timezone.make_aware(datetime.datetime.fromtimestamp(
