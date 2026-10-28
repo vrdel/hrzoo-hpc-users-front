@@ -123,6 +123,10 @@
     "defaultMessage": "Molimo obratite se na",
     "description": "saml2-not-allowed-alertmulti-2"
   },
+  "1WRBbh": {
+    "defaultMessage": "Mjesečna korisnička pohrana: posljednja dostupna snimka u mjesecu. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu.",
+    "description": "accounting-storage-snapshots"
+  },
   "1YGy6A": {
     "defaultMessage": "Vrsta:",
     "description": "generalproject-type"
@@ -1274,10 +1278,6 @@
   "Riaumt": {
     "defaultMessage": "Projekt nije bilo moguće promijeniti:",
     "description": "managereq-change-changefail-1"
-  },
-  "RlL5vx": {
-    "defaultMessage": "Dnevne snimke korisničke pohrane. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu.",
-    "description": "accounting-storage-snapshots"
   },
   "Rp+0kw": {
     "defaultMessage": "Projekt nije aktivan pa nije moguće pozivati suradnike",

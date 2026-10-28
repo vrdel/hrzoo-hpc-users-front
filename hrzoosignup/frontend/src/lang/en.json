@@ -123,6 +123,10 @@
     "defaultMessage": "Please contact us at",
     "description": "saml2-not-allowed-alertmulti-2"
   },
+  "1WRBbh": {
+    "defaultMessage": "Monthly user storage: the last available snapshot in each month. Project selection and cumulative display do not affect these graphs.",
+    "description": "accounting-storage-snapshots"
+  },
   "1YGy6A": {
     "defaultMessage": "Type:",
     "description": "generalproject-type"
@@ -1274,10 +1278,6 @@
   "Riaumt": {
     "defaultMessage": "Project could not be changed:",
     "description": "managereq-change-changefail-1"
-  },
-  "RlL5vx": {
-    "defaultMessage": "Daily snapshots of user storage. Project selection and cumulative display do not affect these graphs.",
-    "description": "accounting-storage-snapshots"
   },
   "Rp+0kw": {
     "defaultMessage": "Project is not active, therefore it is not possible to invite collaborators",

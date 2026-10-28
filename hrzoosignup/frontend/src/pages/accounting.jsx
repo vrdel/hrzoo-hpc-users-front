@@ -23,7 +23,7 @@ import { useNavigate, NavLink } from 'react-router';
 import { PageTitle } from 'Components/PageTitle';
 import {
   XAxis, YAxis, CartesianGrid, Bar, BarChart, Tooltip,
-  Line, LineChart, ResponsiveContainer
+  ResponsiveContainer
 } from 'recharts';
 import { toast } from 'react-toastify';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -256,6 +256,18 @@ const filterTime = ( data, selectedYear, useDefaultTimeRange ) => {
 }
 
 
+const monthlyStorage = (rows, field) => {
+  const months = new Map()
+  const sortedRows = [...rows].sort((a, b) => a.date.localeCompare(b.date))
+  // Storage is a snapshot: keep the last available value, including zero.
+  sortedRows.forEach(row => {
+    if (row[field] != null)
+      months.set(row.month, { month: row.month, [field]: row[field] })
+  })
+  return Array.from(months.values())
+}
+
+
 const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange }) => {
   const intl = useIntl()
   const metrics = [
@@ -276,7 +288,7 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange }) => {
     <>
       <p className="text-muted mt-3">
         <FormattedMessage
-          defaultMessage="Dnevne snimke korisničke pohrane. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu."
+          defaultMessage="Mjesečna korisnička pohrana: posljednja dostupna snimka u mjesecu. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu."
           description="accounting-storage-snapshots"
         />
       </p>
@@ -286,28 +298,23 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange }) => {
             <h4>{ resourceNames[resource] || resource } — { label }</h4>
             <div style={{ width: "100%", height: 300 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={ filterTime(rows, selectedYear, useDefaultTimeRange) }
+                <BarChart
+                  data={ filterTime(monthlyStorage(rows, field), selectedYear, useDefaultTimeRange) }
                   margin={{ top: 10, right: 30, left: 30, bottom: 5 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" minTickGap={ 30 } />
+                  <XAxis dataKey="month" minTickGap={ 30 } />
                   <YAxis
                     domain={ [0, "auto"] }
                     tickFormatter={ value => intl.formatNumber(value, { notation: "compact" }) }
                   />
                   <Tooltip formatter={ value => unit ? `${intl.formatNumber(value)} ${unit}` : intl.formatNumber(value) } />
-                  <Line
-                    type="linear"
+                  <Bar
                     dataKey={ field }
                     name={ label }
-                    stroke="#12436D"
-                    strokeWidth={ 2 }
-                    dot={{ r: 2 }}
-                    activeDot={{ r: 4 }}
-                    connectNulls={ false }
+                    fill="#12436D"
                   />
-                </LineChart>
+                </BarChart>
               </ResponsiveContainer>
             </div>
           </Row>
