@@ -62,17 +62,17 @@ class Command(BaseCommand):
         parser.add_argument('fixture', type=str, help='Path to the fixture file (JSON)')
         parser.add_argument('--workers', dest='workers', type=int, default=4,
                             help='Number of parallel workers for resource usage import (default: 4)')
+        parser.add_argument('--only-resource-usage', action='store_true',
+                            help='Load only ResourceUsage records; referenced users and projects must already exist')
 
     def handle(self, *args, **options):
         fixture_path = options['fixture']
         num_workers = options['workers']
+        only_resource_usage = options['only_resource_usage']
 
         self.stdout.write(f'Loading fixture: {fixture_path}')
         start_time = time.time()
 
-        other_tmp = tempfile.NamedTemporaryFile(
-            mode='w', suffix='.json', delete=False, prefix='fastload_other_'
-        )
         chunk_tmp_files = []
         current_chunk = []
         chunk_records_per_file = 0
@@ -101,7 +101,8 @@ class Command(BaseCommand):
                     chunk_tmp_files.append(tmp.name)
                     current_chunk = []
             else:
-                other_records.append(entry)
+                if not only_resource_usage:
+                    other_records.append(entry)
                 other_count += 1
 
         if current_chunk:
@@ -117,10 +118,16 @@ class Command(BaseCommand):
         del all_data
 
         self.stdout.write(f'  ResourceUsage records: {resource_usage_count} (in {len(chunk_tmp_files)} chunks)')
-        self.stdout.write(f'  Other records: {other_count}')
+        if only_resource_usage:
+            self.stdout.write(f'  Skipping {other_count} non-ResourceUsage records')
+        else:
+            self.stdout.write(f'  Other records: {other_count}')
 
         if other_records:
             self.stdout.write('Loading non-ResourceUsage data with loaddata...')
+            other_tmp = tempfile.NamedTemporaryFile(
+                mode='w', suffix='.json', delete=False, prefix='fastload_other_'
+            )
             json.dump(other_records, other_tmp)
             other_tmp_path = other_tmp.name
             other_tmp.close()
@@ -133,10 +140,6 @@ class Command(BaseCommand):
                 ))
             finally:
                 os.unlink(other_tmp_path)
-        else:
-            other_tmp.close()
-            os.unlink(other_tmp.name)
-
         if chunk_tmp_files:
             self.stdout.write(
                 f'Loading {resource_usage_count} ResourceUsage records '
