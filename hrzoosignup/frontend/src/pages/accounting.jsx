@@ -344,6 +344,11 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange, weekly = fa
 }
 
 
+const newestFirst = items => [...items].sort((a, b) =>
+  String(b).localeCompare(String(a), undefined, { numeric: true })
+)
+
+
 const SelectYearButton = ({ years, isOpenYear, setIsOpenYear, selectedYear, setSelectedYear, useDefaultTimeRange, setUseDefaultTimeRange }) => {
   return (
     <Dropdown
@@ -359,7 +364,7 @@ const SelectYearButton = ({ years, isOpenYear, setIsOpenYear, selectedYear, setS
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {
-          years.map((year) =>
+          newestFirst(years).map((year) =>
             <Dropdown.Item
               key={ year }
               onClick={ () => {
@@ -425,7 +430,7 @@ const SelectProjectButton = ({ projects, subsetProjects, isOpen, setIsOpen, onSe
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {
-          projects.map((project, index) =>
+          newestFirst(projects).map((project, index) =>
             <Dropdown.Item
               key={ project }
             >
@@ -883,8 +888,7 @@ export const ProjectUsersAccounting = () => {
 
   useEffect(() => {
     if (status == "success" && data) {
-      let _listProjects = Object.keys(data)
-      _listProjects.splice(_listProjects.indexOf("projects_mapping"), 1)
+      let _listProjects = newestFirst(Object.keys(data).filter(key => key !== "projects_mapping"))
       if (!selectedProject)
         setSelectedProject(_listProjects[0])
 
@@ -1002,7 +1006,7 @@ export const ProjectUsersAccounting = () => {
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {
-          listProjects.map((proj, index) =>
+          newestFirst(listProjects).map((proj, index) =>
             <>
               <Dropdown.Item
                 key={ proj }
