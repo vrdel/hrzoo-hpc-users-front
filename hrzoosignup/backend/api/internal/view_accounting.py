@@ -144,6 +144,8 @@ _USAGE_COLUMNS = {
     "accounting_record__gpuh": "gpuh",
     "accounting_record__jupyter_cpu_h": "jupyter_cpuh",
     "accounting_record__jupyter_gpu_h": "jupyter_gpuh",
+    "accounting_record__storage_user_mb": "storage_user_mb",
+    "accounting_record__storage_user_nfiles": "storage_user_nfiles",
 }
 
 
@@ -155,14 +157,46 @@ def _usage_frame(records):
     ).rename(columns=_USAGE_COLUMNS)
 
 
-def _project_info(records):
+def _generate_storage_usage(df):
+    """Personal storage is a daily snapshot, not summed project consumption."""
+    fields = ("storage_user_mb", "storage_user_nfiles")
+    if df.empty:
+        return {}
+    snapshots = df.loc[df[list(fields)].notna().any(axis=1)].copy()
+    if snapshots.empty:
+        return {}
+    snapshots["date"] = snapshots["end_time"].dt.tz_convert(
+        timezone.get_current_timezone()
+    ).dt.date
+    snapshots = snapshots.sort_values("end_time", kind="stable")
+    output = {}
+    for resource, records in snapshots.groupby("resource", sort=False):
+        rows = []
+        for date, daily in records.groupby("date", sort=True):
+            row = {"date": date.isoformat(), "month": date.strftime("%m/%Y")}
+            for field in fields:
+                values = daily[field].dropna()
+                if not values.empty:
+                    # Reimported snapshots replace the day's value; never add them.
+                    row[field] = int(values.iloc[-1])
+            rows.append(row)
+        output[resource] = rows
+    return output
+
+
+def _project_info(records, include_storage=False):
     df = _usage_frame(records)
-    return _generate_usage(df, _get_dates(df)) if not df.empty else {}
+    output = _generate_usage(df, _get_dates(df)) if not df.empty else {}
+    if include_storage:
+        storage = _generate_storage_usage(df)
+        if storage:
+            output["storage"] = storage
+    return output
 
 
 def usage4user(username):
-    records = models.ResourceUsage.objects.filter(user__username=username)
-    output = _project_info(records)
+    records = models.ResourceUsage.objects.filter(user__username=username).order_by("end_time", "pk")
+    output = _project_info(records, include_storage=True)
     if output:
         projects_mapping = dict(models.UserProject.objects.filter(
             user__username=username
