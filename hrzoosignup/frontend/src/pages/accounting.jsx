@@ -203,10 +203,14 @@ const Legend = ({ entities, subset, mapping}) => {
 
 
 const ResourceGraphs = ({ name, children }) => (
-  <section aria-label={ name } className="mb-4">
-    <h3 className="mt-3 mb-3">{ name }</h3>
-    { children }
-  </section>
+  <Card as="section" aria-label={ name } className="border-0 shadow-sm mb-4">
+    <Card.Header className="border-0 bg-light py-3">
+      <h3 className="mb-0 fs-4">{ name }</h3>
+    </Card.Header>
+    <Card.Body className="pb-0">
+      { children }
+    </Card.Body>
+  </Card>
 )
 
 
@@ -310,14 +314,13 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange, weekly = fa
     }
   ]
   const formatValue = (value, unit) => intl.formatNumber(value, { maximumFractionDigits: unit ? 2 : 0 })
-  const resourceNames = { supek: "Supek", cloud: "Vrančić", padobran: "Padobran", jupyter: "Jupyter", galaxy: "Galaxy" }
 
   return (
     <>
       { Object.entries(storage).map(([resource, rows]) => metrics.map(({ field, label, unit, divisor = 1 }) => (
         rows.some(row => row[field] != null) &&
           <Row key={ `${resource}-${field}` } className="mb-4">
-            <h4>{ resourceNames[resource] || resource } — { label }</h4>
+            <h4 className="fs-5 text-secondary">{ label }</h4>
             <div style={{ width: "100%", height: 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -637,8 +640,8 @@ export const MyAccounting = () => {
       })
       resourceCharts.forEach(([resource, name, metrics]) => {
         const charts = metrics.filter(([, projects]) => projects.length > 0).map(([metric, projects]) => (
-          <Row key={ `${resource}-${metric}` }>
-            <h4>{ name } { metric.toUpperCase() }</h4>
+          <Row key={ `${resource}-${metric}` } className="mb-4">
+            <h4 className="fs-5 text-secondary">{ metric.toUpperCase() }</h4>
             <UsageBarChart
               data={ filterTime(data[resource]?.[mode]?.[metric], selectedYear, useDefaultTimeRange) }
               entities={ projects }
@@ -993,8 +996,8 @@ export const ProjectUsersAccounting = () => {
       ]
       resourceCharts.forEach(([resource, name, metrics]) => {
         const charts = metrics.filter(([, entities]) => entities.length > 0).map(([metric, entities]) => (
-          <Row key={ `${resource}-${metric}` }>
-            <h4>{ name } { metric.toUpperCase() }</h4>
+          <Row key={ `${resource}-${metric}` } className="mb-4">
+            <h4 className="fs-5 text-secondary">{ metric.toUpperCase() }</h4>
             <UsageBarChart
               data={ filterTime(data[selectedProject]?.[resource]?.[mode]?.[metric], selectedYear, useDefaultTimeRange) }
               entities={ entities }
@@ -1222,8 +1225,8 @@ export const ProjectAccounting = () => {
       ]
       resourceCharts.forEach(([resource, name, metrics]) => {
         const charts = metrics.filter(([, entities]) => entities.length > 0).map(([metric, entities]) => (
-          <Row key={ `${resource}-${metric}` }>
-            <h4>{ name } { metric.toUpperCase() }</h4>
+          <Row key={ `${resource}-${metric}` } className="mb-4">
+            <h4 className="fs-5 text-secondary">{ metric.toUpperCase() }</h4>
             <UsageBarChart
               data={ filterTime(data[resource]?.[mode]?.[metric], selectedYear, useDefaultTimeRange) }
               entities={ entities }
