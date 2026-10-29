@@ -944,7 +944,7 @@ export const ProjectUsersAccounting = () => {
   const ProjectButton = () => (
     <Dropdown
       show={ isOpen }
-      className="ml-2"
+      className="me-2"
       onToggle={ () => setIsOpen(!isOpen) }
     >
       <Dropdown.Toggle variant="secondary">
@@ -1138,14 +1138,16 @@ export const ProjectUsersAccounting = () => {
             </Row>
             {
               IsLead() &&
-                <Row className="mb-3">
+                <Row className="mb-3 align-items-start">
                   <Col md={ 6 } className="border-bottom border-opacity-25">
                     <Navigation />
                   </Col>
                   {
                     selectedProject &&
-                      <Col md={ 6 } className="border-bottom border-opacity-25">
-                        { projectsMapping[selectedProject] }
+                      <Col md={ 6 }>
+                        <p className="text-sm-end text-muted mb-0 text-break">
+                          { projectsMapping[selectedProject] }
+                        </p>
                       </Col>
                   }
                 </Row>
@@ -1171,7 +1173,7 @@ export const ProjectUsersAccounting = () => {
             </Row>
             {
               IsLead() &&
-                <Row className="mb-3">
+                <Row className="mb-3 align-items-start">
                   <Col md={ 6 } className="border-bottom border-opacity-25">
                     <Navigation />
                   </Col>
@@ -1179,7 +1181,7 @@ export const ProjectUsersAccounting = () => {
                   {
                     selectedProject &&
                       <Col md={ 4 }>
-                        <p className="text-sm-end text-muted">
+                        <p className="text-sm-end text-muted mb-0 text-break">
                           { projectsMapping[selectedProject] }
                         </p>
                       </Col>
