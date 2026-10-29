@@ -191,17 +191,25 @@ def _generate_storage_usage(df):
     return output
 
 
+def _usage_by_period(df, dates=None, weeks=None, iterable=None, per_user=False):
+    if df.empty:
+        return {}
+    output = _generate_usage(df, dates if dates is not None else _get_dates(df),
+                             iterable=iterable, per_user=per_user)
+    weekly = _generate_usage(df, weeks if weeks is not None else _get_weeks(df),
+                             iterable=iterable, per_user=per_user, weekly=True)
+    for resource, usage in weekly.items():
+        output.setdefault(resource, {"cumulative": {}, "monthly": {}}).update(usage)
+    for usage in output.values():
+        usage.setdefault("weekly", {})
+        usage.setdefault("weekly_cumulative", {})
+    return output
+
+
 def _project_info(records, include_storage=False):
     df = _usage_frame(records)
-    output = _generate_usage(df, _get_dates(df)) if not df.empty else {}
+    output = _usage_by_period(df)
     if include_storage:
-        if not df.empty:
-            weekly = _generate_usage(df, _get_weeks(df), weekly=True)
-            for resource, usage in weekly.items():
-                output.setdefault(resource, {"cumulative": {}, "monthly": {}}).update(usage)
-            for usage in output.values():
-                usage.setdefault("weekly", {})
-                usage.setdefault("weekly_cumulative", {})
         storage = _generate_storage_usage(df)
         if storage:
             output["storage"] = storage
@@ -238,11 +246,12 @@ def _per_user_project_info(projects, df):
     if df.empty:
         return output
     dates = _get_dates(df)
+    weeks = _get_weeks(df)
     for project in projects:
         users = [user for user in project.users.all()
                  if user.person_institution not in ("", "Nepoznato")]
-        project_usage = _generate_usage(
-            df=df[df["project"] == project.identifier], dates=dates,
+        project_usage = _usage_by_period(
+            df=df[df["project"] == project.identifier], dates=dates, weeks=weeks,
             iterable=users, per_user=True,
         )
         if project_usage:
@@ -271,7 +280,7 @@ def usage4leader(lead_username):
     projects, records = _leader_records(lead_username, include_users=True)
     df = _usage_frame(records)
     per_user = _per_user_project_info(projects, df)
-    totals = _generate_usage(df, _get_dates(df)) if not df.empty else {}
+    totals = _usage_by_period(df)
     return per_user, _with_project_names(totals, projects)
 
 

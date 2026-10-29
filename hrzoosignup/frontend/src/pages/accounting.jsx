@@ -349,6 +349,22 @@ const newestFirst = items => [...items].sort((a, b) =>
 )
 
 
+const SelectInterval = ({ weekly, onChange }) => {
+  const intl = useIntl()
+  return (
+    <Form.Select
+      className="me-2 w-auto"
+      aria-label={ intl.formatMessage({ defaultMessage: "Razdoblje prikaza", description: "accounting-period-label" }) }
+      value={ weekly ? "weekly" : "monthly" }
+      onChange={ event => onChange(event.target.value === "weekly") }
+    >
+      <option value="monthly">{ intl.formatMessage({ defaultMessage: "Mjesečno", description: "accounting-period-monthly" }) }</option>
+      <option value="weekly">{ intl.formatMessage({ defaultMessage: "Tjedno", description: "accounting-period-weekly" }) }</option>
+    </Form.Select>
+  )
+}
+
+
 const SelectYearButton = ({ years, isOpenYear, setIsOpenYear, selectedYear, setSelectedYear, useDefaultTimeRange, setUseDefaultTimeRange }) => {
   return (
     <Dropdown
@@ -771,15 +787,7 @@ export const MyAccounting = () => {
                 <ButtonGroup
                   className="d-flex align-items-center justify-content-between"
                 >
-                  <Form.Select
-                    className="me-2 w-auto"
-                    aria-label={ intl.formatMessage({ defaultMessage: "Razdoblje prikaza", description: "accounting-period-label" }) }
-                    value={ showWeekly ? "weekly" : "monthly" }
-                    onChange={ event => setShowWeekly(event.target.value === "weekly") }
-                  >
-                    <option value="monthly">{ intl.formatMessage({ defaultMessage: "Mjesečno", description: "accounting-period-monthly" }) }</option>
-                    <option value="weekly">{ intl.formatMessage({ defaultMessage: "Tjedno", description: "accounting-period-weekly" }) }</option>
-                  </Form.Select>
+                  <SelectInterval weekly={ showWeekly } onChange={ setShowWeekly } />
                   { listProjects.length > 0 && <Button
                     variant={ showCumulative ? "secondary" : "outline-secondary" }
                     active={ showCumulative }
@@ -847,6 +855,8 @@ export const ProjectUsersAccounting = () => {
   const [ isOpenYear, setIsOpenYear ] = useState(false)
   const [ useDefaultTimeRange, setUseDefaultTimeRange ] = useState(true)
   const [ showCumulative, setShowCumulative ] = useState(false)
+  const [ showWeekly, setShowWeekly ] = useState(false)
+  const mode = showWeekly ? (showCumulative ? "weekly_cumulative" : "weekly") : (showCumulative ? "cumulative" : "monthly")
   const [ isOpen, setIsOpen ] = useState(false)
   const [ isOpenUsers, setIsOpenUsers ] = useState(false)
   const [ listProjects, setListProjects ] = useState([])
@@ -861,7 +871,7 @@ export const ProjectUsersAccounting = () => {
   const [ projectsMapping, setProjectsMapping ] = useState(new Object())
 
   const intl = useIntl()
-  const displayTitle = accountingPageTitle(pageTitle, intl, showCumulative)
+  const displayTitle = accountingPageTitle(pageTitle, intl, showCumulative, showWeekly)
   let navigate = useNavigate()
 
   const { status, data, error } = useQuery({
@@ -887,100 +897,42 @@ export const ProjectUsersAccounting = () => {
   }
 
   useEffect(() => {
-    if (status == "success" && data) {
-      let _listProjects = newestFirst(Object.keys(data).filter(key => key !== "projects_mapping"))
-      if (!selectedProject)
-        setSelectedProject(_listProjects[0])
-
-      let _years = new Set()
-      for (let index = 0; index <= _listProjects.length; index++) {
-        let project = _listProjects[index]
-        let _supekCPUsers = new Set()
-        let _supekGPUsers = new Set()
-        let _padobranUsers = new Set()
-        let _vrancicCPUsers = new Set()
-        let _vrancicGPUsers = new Set()
-        let _supekCPU = supekCPU
-        let _supekGPU = supekGPU
-        let _padobran = padobran
-        let _vrancicCPU = vrancicCPU
-        let _vrancicGPU = vrancicGPU
-        let _listUsers = listUsers
-        if (project in data && "supek" in data[project]) {
-          if ("cpuh" in data[project]["supek"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-            _supekCPUsers = new Set(data[project]["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => Object.keys(item)).flat())
-            _supekCPUsers.delete("month")
-            _years = new Set([..._years, ...data[project]["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => item["month"].substring(3))])
-            if (subsetUsers.length > 0)
-              _supekCPU[project] = [..._supekCPUsers].filter(user => subsetUsers.indexOf(user) >= 0).sort()
-
-            else
-              _supekCPU[project] = Array.from(_supekCPUsers).sort()
-
-            setSupekCPU(_supekCPU)
-          }
-          if ("gpuh" in data[project]["supek"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-            _supekGPUsers = new Set(data[project]["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => Object.keys(item)).flat())
-            _supekGPUsers.delete("month")
-            _years = new Set([..._years, ...data[project]["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => item["month"].substring(3))])
-            if (subsetUsers.length > 0)
-              _supekGPU[project] = [..._supekGPUsers].filter(user => subsetUsers.indexOf(user) >= 0).sort()
-
-            else
-              _supekGPU[project] = Array.from(_supekGPUsers).sort()
-
-            setSupekGPU(_supekGPU)
-          }
-        }
-        if (project in data && "padobran" in data[project]) {
-          _padobranUsers = new Set(data[project]["padobran"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => Object.keys(item)).flat())
-          _years = new Set([..._years, ...data[project]["padobran"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => item["month"].substring(3))])
-          _padobranUsers.delete("month")
-          if (subsetUsers.length > 0)
-            _padobran[project] = [..._padobranUsers].filter(user => subsetUsers.indexOf(user) >= 0).sort()
-          else
-            _padobran[project] = Array.from(_padobranUsers).sort()
-          setPadobran(_padobran)
-        }
-        if (project in data && "cloud" in data[project]) {
-          if ("cpuh" in data[project]["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-            _vrancicCPUsers = new Set(data[project]["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => Object.keys(item)).flat())
-            _years = new Set([..._years, ...data[project]["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => item["month"].substring(3))])
-            _vrancicCPUsers.delete("month")
-
-            if (subsetUsers.length > 0)
-              _vrancicCPU[project] = [..._vrancicCPUsers].filter(user => subsetUsers.indexOf(user) >= 0).sort()
-
-            else
-              _vrancicCPU[project] = Array.from(_vrancicCPUsers).sort()
-
-            setVrancicCPU(_vrancicCPU)
-          }
-          if ("gpuh" in data[project]["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-            _vrancicGPUsers = new Set(data[project]["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => Object.keys(item)).flat())
-            _years = new Set([..._years, ...data[project]["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => item["month"].substring(3))])
-            _vrancicGPUsers.delete("month")
-            if (subsetUsers.length > 0)
-              _vrancicGPU[project] = [..._vrancicGPUsers].filter(user => subsetUsers.indexOf(user) >= 0).sort()
-
-            else
-              _vrancicGPU[project] = Array.from(_vrancicGPUsers).sort()
-            }
-            setVrancicGPU(_vrancicGPU)
-          }
-        let _allUsers = Array.from(new Set([ ..._supekCPUsers, ..._supekGPUsers, ..._padobranUsers, ..._vrancicCPUsers, ..._vrancicGPUsers ])).sort()
-        if (_allUsers.includes("total_project_usage"))
-          _allUsers.splice(_allUsers.indexOf("total_project_usage"), 1)
-
-        _listUsers[project] = _allUsers
-
-        setListUsers(_listUsers)
-        setProjectsMapping(data["projects_mapping"])
-      }
-      setYears(Array.from(_years))
-      setListProjects(_listProjects)
+    if (status === "success" && data) {
+      const projects = newestFirst(Object.keys(data).filter(key => key !== "projects_mapping"))
+      if (!projects.includes(selectedProject))
+        setSelectedProject(projects[0])
+      const availableYears = new Set()
+      const usersByProject = Object.fromEntries(projects.map(project => [project, new Set()]))
+      const charts = [
+        ["supek", "cpuh", setSupekCPU],
+        ["supek", "gpuh", setSupekGPU],
+        ["padobran", "cpuh", setPadobran],
+        ["cloud", "cpuh", setVrancicCPU],
+        ["cloud", "gpuh", setVrancicGPU]
+      ]
+      charts.forEach(([resource, metric, setEntities]) => {
+        const entitiesByProject = {}
+        projects.forEach(project => {
+          const rows = data[project]?.[resource]?.[mode]?.[metric] || []
+          const entities = new Set(rows.flatMap(row => Object.keys(row)))
+          entities.delete("month")
+          entities.delete("week")
+          entities.forEach(user => {
+            if (user !== "total_project_usage") usersByProject[project].add(user)
+          })
+          rows.forEach(row => availableYears.add(row.month.substring(3)))
+          entitiesByProject[project] = Array.from(entities).filter(user =>
+            subsetUsers.length === 0 || subsetUsers.includes(user)
+          ).sort()
+        })
+        setEntities(entitiesByProject)
+      })
+      setListUsers(Object.fromEntries(projects.map(project => [project, Array.from(usersByProject[project]).sort()])))
+      setProjectsMapping(data.projects_mapping || {})
+      setYears(Array.from(availableYears).sort())
+      setListProjects(projects)
     }
-  }, [status, data, showCumulative, subsetUsers, selectedProject])
+  }, [status, data, mode, subsetUsers, selectedProject])
 
   if (error) {
     toast.error(
@@ -1056,14 +1008,14 @@ export const ProjectUsersAccounting = () => {
       show={ isOpenUsers }
       className="me-2 rounded"
       onToggle={ () => setIsOpenUsers(!isOpenUsers) }
-      hidden={ listUsers[selectedProject].length == 0 }
+      hidden={ (listUsers[selectedProject] || []).length == 0 }
     >
       <Dropdown.Toggle variant="secondary">
         { usersButtonText }
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {
-          listUsers[selectedProject].map((user) =>
+          (listUsers[selectedProject] || []).map((user) =>
             <Dropdown.Item key={ user }>
               <Form.Check
                 type="checkbox"
@@ -1080,6 +1032,32 @@ export const ProjectUsersAccounting = () => {
 
   )
 
+  const controls = (
+    <ButtonGroup className="d-flex align-items-center justify-content-between">
+      <SelectInterval weekly={ showWeekly } onChange={ setShowWeekly } />
+      <Button
+        variant={ showCumulative ? "secondary" : "outline-secondary" }
+        active={ showCumulative }
+        aria-pressed={ showCumulative }
+        className="me-2 rounded"
+        onClick={ () => setShowCumulative(!showCumulative) }
+      >
+        { cumulativeDisplay }
+      </Button>
+      <SelectYearButton
+        years={ years }
+        isOpenYear={ isOpenYear }
+        setIsOpenYear={ setIsOpenYear }
+        selectedYear={ selectedYear }
+        setSelectedYear={ setSelectedYear }
+        useDefaultTimeRange={ useDefaultTimeRange }
+        setUseDefaultTimeRange={ setUseDefaultTimeRange }
+      />
+      <ProjectButton />
+      { selectedProject in listUsers && listUsers[selectedProject].length > 0 && <UsersButton /> }
+    </ButtonGroup>
+  )
+
   if (status === "success") {
     if (data) {
       let groups = []
@@ -1090,10 +1068,11 @@ export const ProjectUsersAccounting = () => {
             <h4>Supek CPUH</h4>
             <UsageBarChart
               data={
-                filterTime(data[selectedProject]["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"], selectedYear, useDefaultTimeRange)
+                filterTime(data[selectedProject]?.["supek"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
               }
               entities={ supekCPU[selectedProject] }
-              listEntities={ listUsers[selectedProject] }
+              listEntities={ listUsers[selectedProject] || [] }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="supek-cpuh"
             />
           </Row>
@@ -1104,9 +1083,10 @@ export const ProjectUsersAccounting = () => {
           <Row>
             <h4>Supek GPUH</h4>
             <UsageBarChart
-              data={ filterTime(data[selectedProject]["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"], selectedYear, useDefaultTimeRange) }
+              data={ filterTime(data[selectedProject]?.["supek"]?.[mode]?.["gpuh"], selectedYear, useDefaultTimeRange) }
               entities={ supekGPU[selectedProject] }
-              listEntities={ listUsers[selectedProject] }
+              listEntities={ listUsers[selectedProject] || [] }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="supek-gpuh"
             />
           </Row>
@@ -1117,9 +1097,10 @@ export const ProjectUsersAccounting = () => {
           <Row>
             <h4>Padobran</h4>
             <UsageBarChart
-              data={ filterTime(data[selectedProject]["padobran"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"], selectedYear, useDefaultTimeRange) }
+              data={ filterTime(data[selectedProject]?.["padobran"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange) }
               entities={ padobran[selectedProject] }
-              listEntities={ listUsers[selectedProject] }
+              listEntities={ listUsers[selectedProject] || [] }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="padobran"
             />
           </Row>
@@ -1130,9 +1111,10 @@ export const ProjectUsersAccounting = () => {
           <Row>
             <h4>Vrančić CPUH</h4>
             <UsageBarChart
-              data={ filterTime(data[selectedProject]["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"], selectedYear, useDefaultTimeRange) }
+              data={ filterTime(data[selectedProject]?.["cloud"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange) }
               entities={ vrancicCPU[selectedProject] }
-              listEntities={ listUsers[selectedProject] }
+              listEntities={ listUsers[selectedProject] || [] }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="vrancic-cpuh"
             />
           </Row>
@@ -1143,9 +1125,10 @@ export const ProjectUsersAccounting = () => {
           <Row>
             <h4>Vrančić GPUH</h4>
             <UsageBarChart
-              data={ filterTime(data[selectedProject]["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"], selectedYear, useDefaultTimeRange) }
+              data={ filterTime(data[selectedProject]?.["cloud"]?.[mode]?.["gpuh"], selectedYear, useDefaultTimeRange) }
               entities={ vrancicGPU[selectedProject] }
-              listEntities={ listUsers[selectedProject] }
+              listEntities={ listUsers[selectedProject] || [] }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="vrancic-gpuh"
             />
           </Row>
@@ -1156,24 +1139,7 @@ export const ProjectUsersAccounting = () => {
           <>
             <Row>
               <PageTitle pageTitle={ displayTitle }>
-                <ButtonGroup
-                  className="d-flex align-items-center justify-content-between"
-                >
-                  {
-                    selectedProject in listUsers && listUsers[selectedProject].length > 0 &&
-                      <UsersButton />
-                  }
-                  <SelectYearButton
-                    years={ years }
-                    isOpenYear={ isOpenYear }
-                    setIsOpenYear={ setIsOpenYear }
-                    selectedYear={ selectedYear }
-                    setSelectedYear={ setSelectedYear }
-                    useDefaultTimeRange={ useDefaultTimeRange }
-                    setUseDefaultTimeRange={ setUseDefaultTimeRange }
-                  />
-                  <ProjectButton />
-                </ButtonGroup>
+                { controls }
               </PageTitle>
             </Row>
             {
@@ -1206,30 +1172,7 @@ export const ProjectUsersAccounting = () => {
           <>
             <Row>
               <PageTitle pageTitle={ displayTitle }>
-                <ButtonGroup
-                  className="d-flex align-items-center justify-content-between"
-                >
-                  <Button
-                    variant={ showCumulative ? "secondary" : "outline-secondary" }
-                    active={ showCumulative }
-                    aria-pressed={ showCumulative }
-                    className="me-2 rounded"
-                    onClick={ () => setShowCumulative(!showCumulative) }
-                  >
-                    { cumulativeDisplay }
-                  </Button>
-                  <UsersButton />
-                  <SelectYearButton
-                    years={ years }
-                    isOpenYear={ isOpenYear }
-                    setIsOpenYear={ setIsOpenYear }
-                    selectedYear={ selectedYear }
-                    setSelectedYear={ setSelectedYear }
-                    useDefaultTimeRange={ useDefaultTimeRange }
-                    setUseDefaultTimeRange={ setUseDefaultTimeRange }
-                  />
-                  <ProjectButton />
-                </ButtonGroup>
+                { controls }
               </PageTitle>
             </Row>
             {
@@ -1253,7 +1196,7 @@ export const ProjectUsersAccounting = () => {
               groups.map(row => row)
             }
             <Legend
-              entities={ listUsers[selectedProject] }
+              entities={ listUsers[selectedProject] || [] }
               subset={ subsetUsers }
               mapping={ projectsMapping }
             />
@@ -1275,6 +1218,8 @@ export const ProjectAccounting = () => {
   const [ isOpenYear, setIsOpenYear ] = useState(false)
   const [ useDefaultTimeRange, setUseDefaultTimeRange ] = useState(true)
   const [ showCumulative, setShowCumulative ] = useState(false)
+  const [ showWeekly, setShowWeekly ] = useState(false)
+  const mode = showWeekly ? (showCumulative ? "weekly_cumulative" : "weekly") : (showCumulative ? "cumulative" : "monthly")
   const [ isOpen, setIsOpen ] = useState(false)
   const [ listProjects, setListProjects ] = useState([])
   const [ subsetProjects, setSubsetProjects ] = useState([])
@@ -1287,7 +1232,7 @@ export const ProjectAccounting = () => {
   const [ popoverOpen, setPopoverOpen ] = useState(false)
 
   const intl = useIntl()
-  const displayTitle = accountingPageTitle(pageTitle, intl, showCumulative)
+  const displayTitle = accountingPageTitle(pageTitle, intl, showCumulative, showWeekly)
   let navigate = useNavigate()
 
   const { status, data, error } = useQuery({
@@ -1313,76 +1258,32 @@ export const ProjectAccounting = () => {
   }
 
   useEffect(() => {
-    if (status == "success" && data) {
-      let _supekCPU = new Set()
-      let _supekGPU = new Set()
-      let _years = new Set()
-      let _padobran = new Set()
-      let _cloudCPU = new Set()
-      let _cloudGPU = new Set()
-      if ("supek" in data) {
-        if ("cpuh" in data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-          _supekCPU = new Set(data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => Object.keys(item)).flat())
-          _supekCPU.delete("month")
-          _years = new Set([ ..._years, ...data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => item["month"].substring(3)) ])
-          if (subsetProjects.length > 0)
-            setSupekCPU([..._supekCPU].filter(proj => subsetProjects.indexOf(proj) >= 0).sort())
-
-          else
-            setSupekCPU(Array.from(_supekCPU).sort())
-        }
-
-        if ("gpuh" in data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-          _supekGPU = new Set(data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => Object.keys(item)).flat())
-          _supekGPU.delete("month")
-          _years = new Set([ ..._years, ...data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => item["month"].substring(3)) ])
-          if (subsetProjects.length > 0)
-            setSupekGPU([..._supekGPU].filter(proj => subsetProjects.indexOf(proj) >= 0).sort())
-
-          else
-            setSupekGPU(Array.from(_supekGPU).sort())
-        }
-      }
-
-      if ("padobran" in data) {
-        _padobran = new Set(data["padobran"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => Object.keys(item)).flat())
-        _padobran.delete("month")
-        _years = new Set([ ..._years, ...data["padobran"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => item["month"].substring(3)) ])
-        if (subsetProjects.length > 0)
-          setPadobran([..._padobran].filter(proj => subsetProjects.indexOf(proj) >= 0).sort())
-
-        else
-          setPadobran(Array.from(_padobran).sort())
-      }
-
-      if ("cloud" in data) {
-        if ("cpuh" in data["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-          _cloudCPU = new Set(data["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => Object.keys(item)).flat())
-          _cloudCPU.delete("month")
-          _years = new Set([ ..._years, ...data["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"].map(item => item["month"].substring(3)) ])
-          if (subsetProjects.length > 0)
-            setVrancicCPU([..._cloudCPU].filter(proj => subsetProjects.indexOf(proj) >= 0).sort())
-
-          else
-            setVrancicCPU(Array.from(_cloudCPU).sort())
-        }
-
-        if ("gpuh" in data["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]) {
-          _cloudGPU = new Set(data["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => Object.keys(item)).flat())
-          _cloudGPU.delete("month")
-          _years = new Set([ ..._years, ...data["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"].map(item => item["month"].substring(3)) ])
-          if (subsetProjects.length > 0)
-            setVrancicGPU([..._cloudGPU].filter(proj => subsetProjects.indexOf(proj) >= 0).sort())
-
-          else
-            setVrancicGPU(Array.from(_cloudGPU).sort())
-        }
-      }
-      setListProjects(Array.from(new Set([..._supekCPU, ..._supekGPU, ..._padobran, ..._cloudCPU, ..._cloudGPU])).sort())
-      setYears(Array.from(_years))
-      setProjectsMapping(data["projects_mapping"])
+    if (status === "success" && data) {
+      const projects = new Set()
+      const availableYears = new Set()
+      const charts = [
+        ["supek", "cpuh", setSupekCPU],
+        ["supek", "gpuh", setSupekGPU],
+        ["padobran", "cpuh", setPadobran],
+        ["cloud", "cpuh", setVrancicCPU],
+        ["cloud", "gpuh", setVrancicGPU]
+      ]
+      charts.forEach(([resource, metric, setEntities]) => {
+        const rows = data[resource]?.[mode]?.[metric] || []
+        const entities = new Set(rows.flatMap(row => Object.keys(row)))
+        entities.delete("month")
+        entities.delete("week")
+        entities.forEach(project => projects.add(project))
+        rows.forEach(row => availableYears.add(row.month.substring(3)))
+        setEntities(Array.from(entities).filter(project =>
+          subsetProjects.length === 0 || subsetProjects.includes(project)
+        ).sort())
+      })
+      setListProjects(Array.from(projects).sort())
+      setYears(Array.from(availableYears).sort())
+      setProjectsMapping(data.projects_mapping || {})
     }
-  }, [status, data, subsetProjects, showCumulative])
+  }, [status, data, subsetProjects, mode])
 
   if (error) {
     toast.error(
@@ -1397,6 +1298,39 @@ export const ProjectAccounting = () => {
     )
   }
 
+  const controls = (
+    <ButtonGroup className="d-flex align-items-center justify-content-between">
+      <SelectInterval weekly={ showWeekly } onChange={ setShowWeekly } />
+      <Button
+        variant={ showCumulative ? "secondary" : "outline-secondary" }
+        active={ showCumulative }
+        aria-pressed={ showCumulative }
+        className="me-2 rounded"
+        onClick={ () => setShowCumulative(!showCumulative) }
+      >
+        { cumulativeDisplay }
+      </Button>
+      <SelectYearButton
+        years={ years }
+        isOpenYear={ isOpenYear }
+        setIsOpenYear={ setIsOpenYear }
+        selectedYear={ selectedYear }
+        setSelectedYear={ setSelectedYear }
+        useDefaultTimeRange={ useDefaultTimeRange }
+        setUseDefaultTimeRange={ setUseDefaultTimeRange }
+      />
+      <SelectProjectButton
+        projects={ listProjects }
+        subsetProjects={ subsetProjects }
+        isOpen={ isOpen }
+        setIsOpen={ setIsOpen }
+        onSelect={ onProjectSelect }
+        intl={ intl }
+        projectsMapping={ projectsMapping }
+      />
+    </ButtonGroup>
+  )
+
   if (status === "success") {
     if (data) {
       let groups = []
@@ -1408,12 +1342,13 @@ export const ProjectAccounting = () => {
             <UsageBarChart
               data={
                 "supek" in data ?
-                  filterTime(data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["supek"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
                 :
                   []
               }
               entities={ supekCPU }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="supek-cpuh"
             />
           </Row>
@@ -1426,12 +1361,13 @@ export const ProjectAccounting = () => {
             <UsageBarChart
               data={
                 "supek" in data ?
-                  filterTime(data["supek"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["supek"]?.[mode]?.["gpuh"], selectedYear, useDefaultTimeRange)
                 :
                  []
               }
               entities={ supekGPU }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="supek-gpuh"
             />
           </Row>
@@ -1444,12 +1380,13 @@ export const ProjectAccounting = () => {
             <UsageBarChart
               data={
                 "padobran" in data ?
-                  filterTime(data["padobran"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["padobran"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
                 :
                   []
               }
               entities={ padobran }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="padobran"
             />
           </Row>
@@ -1462,12 +1399,13 @@ export const ProjectAccounting = () => {
             <UsageBarChart
               data={
                 "cloud" in data ?
-                  filterTime(data["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["cpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["cloud"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
                 :
                   []
               }
               entities={ vrancicCPU }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="vrancic-cpuh"
             />
           </Row>
@@ -1480,12 +1418,13 @@ export const ProjectAccounting = () => {
             <UsageBarChart
               data={
                 "cloud" in data ?
-                  filterTime(data["cloud"][`${showCumulative ? "cumulative" : "monthly"}`]["gpuh"], selectedYear, useDefaultTimeRange)
+                  filterTime(data["cloud"]?.[mode]?.["gpuh"], selectedYear, useDefaultTimeRange)
                 :
                   []
               }
               entities={ vrancicGPU }
               listEntities={ listProjects }
+              timeKey={ showWeekly ? "week" : "month" }
               stackId="vrancic-gpuh"
             />
           </Row>
@@ -1496,39 +1435,7 @@ export const ProjectAccounting = () => {
           <>
             <Row>
               <PageTitle pageTitle={ displayTitle }>
-                <ButtonGroup
-                  className="d-flex align-items-center justify-content-between"
-                >
-                  <Button
-                    variant={ showCumulative ? "secondary" : "outline-secondary" }
-                    active={ showCumulative }
-                    aria-pressed={ showCumulative }
-                    className="me-2 rounded"
-                    onClick={ () => setShowCumulative(!showCumulative) }
-                  >
-                    { cumulativeDisplay }
-                  </Button>
-                  <SelectYearButton
-                    years={ years }
-                    isOpenYear={ isOpenYear }
-                    setIsOpenYear={ setIsOpenYear }
-                    selectedYear={ selectedYear }
-                    setSelectedYear={ setSelectedYear }
-                    useDefaultTimeRange={ useDefaultTimeRange }
-                    setUseDefaultTimeRange={ setUseDefaultTimeRange }
-                  />
-                  <SelectProjectButton
-                    projects={ listProjects }
-                    subsetProjects={ subsetProjects }
-                    isOpen={ isOpen }
-                    setIsOpen={ setIsOpen }
-                    onSelect={ onProjectSelect }
-                    popoverOpen={ popoverOpen }
-                    setPopoverOpen={ setPopoverOpen }
-                    intl={ intl }
-                    projectsMapping={ projectsMapping }
-                  />
-                </ButtonGroup>
+                { controls }
               </PageTitle>
             </Row>
             {
@@ -1555,39 +1462,7 @@ export const ProjectAccounting = () => {
           <>
             <Row>
               <PageTitle pageTitle={ displayTitle }>
-                <ButtonGroup
-                  className="d-flex align-items-center justify-content-between"
-                >
-                  <Button
-                    variant={ showCumulative ? "secondary" : "outline-secondary" }
-                    active={ showCumulative }
-                    aria-pressed={ showCumulative }
-                    className="me-2 rounded"
-                    onClick={ () => setShowCumulative(!showCumulative) }
-                  >
-                    { cumulativeDisplay }
-                  </Button>
-                  <SelectYearButton
-                    years={ years }
-                    isOpenYear={ isOpenYear }
-                    setIsOpenYear={ setIsOpenYear }
-                    selectedYear={ selectedYear }
-                    setSelectedYear={ setSelectedYear }
-                    useDefaultTimeRange={ useDefaultTimeRange }
-                    setUseDefaultTimeRange={ setUseDefaultTimeRange }
-                  />
-                  <SelectProjectButton
-                    projects={ listProjects }
-                    subsetProjects={ subsetProjects }
-                    isOpen={ isOpen }
-                    setIsOpen={ setIsOpen }
-                    onSelect={ onProjectSelect }
-                    popoverOpen={ popoverOpen }
-                    setPopoverOpen={ setPopoverOpen }
-                    intl={ intl }
-                    projectsMapping={ projectsMapping }
-                  />
-                </ButtonGroup>
+                { controls }
               </PageTitle>
             </Row>
             {

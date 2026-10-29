@@ -65,7 +65,7 @@ class StorageAccountingTests(SimpleTestCase):
         self.assertNotIn("storage", leader)
         for mode in ("monthly", "cumulative"):
             self.assertEqual(personal["supek"][mode], leader["supek"][mode])
-        self.assertNotIn("weekly", leader["supek"])
+        self.assertIn("weekly", leader["supek"])
         self.assertIn("weekly", personal["supek"])
         self.assertEqual(personal["supek"]["monthly"]["cpuh"], [
             {"month": "10/2026", "project-a": 8}
