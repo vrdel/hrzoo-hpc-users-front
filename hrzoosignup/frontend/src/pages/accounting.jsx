@@ -163,56 +163,34 @@ const getColor = (entity, listEntities) => {
 }
 
 
-const Legend = ({ entities, subset, mapping}) => {
-  return (
-    <Row className="mt-3">
-      <Col md={3}></Col>
-      <Col md={6} className="d-flex align-items-center justify-content-center">
-        <div>
-          {
-            subset.length > 0 ?
-              subset.map((item) => (
-                <p key={ item }>
-                  <FontAwesomeIcon
-                    icon={ faSquare }
-                    key={ item }
-                    className="mt-1"
-                    color={ getColor(item, entities) }
-                  />
-                  { " " }{ mapping && item in mapping ? `${mapping[item]} (${item})` : item }
-                </p>
-              ))
-            :
-              entities.map((item) => (
-                <p key={ item }>
-                  <FontAwesomeIcon
-                    icon={ faSquare }
-                    key={ item }
-                    className="mt-1"
-                    color={ getColor(item, entities) }
-                  />
-                  { " " }{ mapping && item in mapping ? `${mapping[item]} (${item})` : item }
-                </p>
-              ))
-          }
-        </div>
-      </Col>
-    </Row>
-  )
-}
+const Legend = ({ entities, listEntities = entities, mapping }) => (
+  <Row className="mt-3">
+    <Col md={3}></Col>
+    <Col md={6} className="d-flex align-items-center justify-content-center">
+      <div>
+        { entities.map(item => (
+          <p key={ item }>
+            <FontAwesomeIcon icon={ faSquare } className="mt-1" color={ getColor(item, listEntities) } />
+            { " " }{ mapping && item in mapping ? `${mapping[item]} (${item})` : item }
+          </p>
+        )) }
+      </div>
+    </Col>
+  </Row>
+)
 
 
-const ResourceGraphs = ({ name, children }) => (
+const ResourceGraphs = ({ name, children, entities = [], listEntities, mapping }) => (
   <Card as="section" aria-label={ name } className="border-0 shadow-sm mb-4">
     <Card.Header className="border-0 bg-light py-3">
       <h3 className="mb-0 fs-4">{ name }</h3>
     </Card.Header>
     <Card.Body className="pb-0">
       { children }
+      { entities.length > 0 && <Legend entities={ entities } listEntities={ listEntities } mapping={ mapping } /> }
     </Card.Body>
   </Card>
 )
-
 
 const UsageBarChart = ({ data, entities, listEntities, stackId, timeKey = "month" }) => {
   return (
@@ -275,6 +253,19 @@ const filterTime = ( data = [], selectedYear, useDefaultTimeRange ) => {
     })
   }
   return result
+}
+
+
+const visibleResourceEntities = (metrics, usage, mode, selectedYear, useDefaultTimeRange) => {
+  const visible = new Set()
+  metrics.forEach(([metric, entities]) => {
+    const rows = filterTime(usage?.[mode]?.[metric], selectedYear, useDefaultTimeRange)
+    entities.forEach(entity => {
+      if (rows.some(row => typeof row[entity] === "number"))
+        visible.add(entity)
+    })
+  })
+  return Array.from(visible).sort()
 }
 
 
@@ -664,7 +655,13 @@ export const MyAccounting = () => {
           )
         if (charts.length > 0)
           groups.push(
-            <ResourceGraphs key={ resource } name={ name }>
+            <ResourceGraphs
+              key={ resource }
+              name={ name }
+              entities={ visibleResourceEntities(metrics, data[resource], mode, selectedYear, useDefaultTimeRange) }
+              listEntities={ listProjects }
+              mapping={ projectsMapping }
+            >
               { charts }
             </ResourceGraphs>
           )
@@ -758,11 +755,6 @@ export const MyAccounting = () => {
             {
               groups.map(row => row)
             }
-            <Legend
-              entities={ listProjects }
-              subset={ subsetOfProjects }
-              mapping={ projectsMapping }
-            />
           </>
         )
     }
@@ -1009,7 +1001,12 @@ export const ProjectUsersAccounting = () => {
         ))
         if (charts.length > 0)
           groups.push(
-            <ResourceGraphs key={ resource } name={ name }>
+            <ResourceGraphs
+              key={ resource }
+              name={ name }
+              entities={ visibleResourceEntities(metrics, data[selectedProject]?.[resource], mode, selectedYear, useDefaultTimeRange) }
+              listEntities={ listUsers[selectedProject] || [] }
+            >
               { charts }
             </ResourceGraphs>
           )
@@ -1078,11 +1075,6 @@ export const ProjectUsersAccounting = () => {
             {
               groups.map(row => row)
             }
-            <Legend
-              entities={ listUsers[selectedProject] || [] }
-              subset={ subsetUsers }
-              mapping={ projectsMapping }
-            />
           </>
         )
     }
@@ -1238,7 +1230,13 @@ export const ProjectAccounting = () => {
         ))
         if (charts.length > 0)
           groups.push(
-            <ResourceGraphs key={ resource } name={ name }>
+            <ResourceGraphs
+              key={ resource }
+              name={ name }
+              entities={ visibleResourceEntities(metrics, data[resource], mode, selectedYear, useDefaultTimeRange) }
+              listEntities={ listProjects }
+              mapping={ projectsMapping }
+            >
               { charts }
             </ResourceGraphs>
           )
@@ -1290,11 +1288,6 @@ export const ProjectAccounting = () => {
             {
               groups.map(row => row)
             }
-            <Legend
-              entities={ listProjects }
-              subset={ subsetProjects }
-              mapping={ projectsMapping }
-            />
           </>
         )
     }
