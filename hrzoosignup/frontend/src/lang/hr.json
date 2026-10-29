@@ -239,10 +239,6 @@
     "defaultMessage": "Obrada korisničkog zahtjeva",
     "description": "managereq-change-modal-title-2"
   },
-  "3je74v": {
-    "defaultMessage": "Korisnička pohrana: posljednja dostupna snimka u odabranom razdoblju. Tjedni počinju ponedjeljkom. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu.",
-    "description": "accounting-storage-snapshots"
-  },
   "3m/2wB": {
     "defaultMessage": "Stanje zahtjeva:",
     "description": "manreq-change-request-state"

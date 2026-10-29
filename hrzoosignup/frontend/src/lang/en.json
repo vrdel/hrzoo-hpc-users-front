@@ -239,10 +239,6 @@
     "defaultMessage": "Processing of user request",
     "description": "managereq-change-modal-title-2"
   },
-  "3je74v": {
-    "defaultMessage": "User storage: the last available snapshot in each selected period. Weeks start on Monday. Project selection and cumulative display do not affect these graphs.",
-    "description": "accounting-storage-snapshots"
-  },
   "3m/2wB": {
     "defaultMessage": "Request state:",
     "description": "manreq-change-request-state"

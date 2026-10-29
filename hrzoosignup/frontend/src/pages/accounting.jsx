@@ -302,12 +302,6 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange, weekly = fa
 
   return (
     <>
-      <p className="text-muted mt-3">
-        <FormattedMessage
-          defaultMessage="Korisnička pohrana: posljednja dostupna snimka u odabranom razdoblju. Tjedni počinju ponedjeljkom. Prikaz je neovisan o odabiru projekata i kumulativnom prikazu."
-          description="accounting-storage-snapshots"
-        />
-      </p>
       { Object.entries(storage).map(([resource, rows]) => metrics.map(({ field, label, unit, divisor = 1 }) => (
         rows.some(row => row[field] != null) &&
           <Row key={ `${resource}-${field}` } className="mb-4">
