@@ -202,6 +202,14 @@ const Legend = ({ entities, subset, mapping}) => {
 }
 
 
+const ResourceGraphs = ({ name, children }) => (
+  <section aria-label={ name } className="mb-4">
+    <h3 className="mt-3 mb-3">{ name }</h3>
+    { children }
+  </section>
+)
+
+
 const UsageBarChart = ({ data, entities, listEntities, stackId, timeKey = "month" }) => {
   return (
     <div style={{ width: "100%", height: 300 }}>
@@ -616,130 +624,48 @@ export const MyAccounting = () => {
     if (data) {
       let groups = []
 
-      if (supekCPUProjects.length > 0)
-        groups.push(
-          <Row>
-            <h4>Supek CPUH</h4>
+      const resourceCharts = [
+        ["supek", "Supek", [["cpuh", supekCPUProjects], ["gpuh", supekGPUProjects]]],
+        ["jupyter", "Jupyter", [["cpuh", jupyterCPUProjects], ["gpuh", jupyterGPUProjects]]],
+        ["padobran", "Padobran", [["cpuh", padobranProjects]]],
+        ["galaxy", "Galaxy", [["cpuh", galaxyProjects]]],
+        ["cloud", "Vrančić", []]
+      ]
+      Object.keys(data.storage || {}).forEach(resource => {
+        if (!resourceCharts.some(([key]) => key === resource))
+          resourceCharts.push([resource, resource, []])
+      })
+      resourceCharts.forEach(([resource, name, metrics]) => {
+        const charts = metrics.filter(([, projects]) => projects.length > 0).map(([metric, projects]) => (
+          <Row key={ `${resource}-${metric}` }>
+            <h4>{ name } { metric.toUpperCase() }</h4>
             <UsageBarChart
-              data={
-                "supek" in data ?
-                  filterTime(data["supek"][mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
-                :
-                  []
-              }
-              entities={ supekCPUProjects }
+              data={ filterTime(data[resource]?.[mode]?.[metric], selectedYear, useDefaultTimeRange) }
+              entities={ projects }
               listEntities={ listProjects }
               timeKey={ showWeekly ? "week" : "month" }
-              stackId="supek-cpuh"
+              stackId={ `${resource}-${metric}` }
             />
           </Row>
-        )
-
-      if (supekGPUProjects.length > 0)
-        groups.push(
-          <Row>
-            <h4>Supek GPUH</h4>
-            <UsageBarChart
-              data={
-                "supek" in data ?
-                  filterTime(data["supek"][mode]?.["gpuh"], selectedYear, useDefaultTimeRange)
-                :
-                  []
-              }
-              entities={ supekGPUProjects }
-              listEntities={ listProjects }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="supek-gpuh"
+        ))
+        const storage = data.storage?.[resource] || []
+        if (storage.some(row => row.storage_user_mb != null || row.storage_user_nfiles != null))
+          charts.push(
+            <StorageGraphs
+              key={ `${resource}-storage` }
+              storage={{ [resource]: storage }}
+              weekly={ showWeekly }
+              selectedYear={ selectedYear }
+              useDefaultTimeRange={ useDefaultTimeRange }
             />
-          </Row>
-        )
-
-      if (padobranProjects.length > 0)
-        groups.push(
-          <Row>
-            <h4>Padobran CPUH</h4>
-            <UsageBarChart
-              data={
-                "padobran" in data ?
-                  filterTime(data["padobran"][mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
-                :
-                  []
-              }
-              entities={ padobranProjects }
-              listEntities={ listProjects }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="padobran"
-            />
-          </Row>
-        )
-
-      if (galaxyProjects.length > 0)
-        groups.push(
-          <Row>
-            <h4>Galaxy CPUH</h4>
-            <UsageBarChart
-              data={
-                "galaxy" in data ?
-                  filterTime(data["galaxy"][mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
-                :
-                []
-              }
-              entities={ galaxyProjects }
-              listEntities={ listProjects }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="galaxy"
-            />
-          </Row>
-        )
-
-      if (jupyterCPUProjects.length > 0)
-        groups.push(
-          <Row>
-            <h4>Jupyter CPUH</h4>
-            <UsageBarChart
-              data={
-                "jupyter" in data ?
-                  filterTime(data["jupyter"][mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
-                :
-                  []
-              }
-              entities={ jupyterCPUProjects }
-              listEntities={ listProjects }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="jupyter-cpuh"
-            />
-          </Row>
-        )
-
-      if (jupyterGPUProjects.length > 0)
-        groups.push(
-          <Row>
-            <h4>Jupyter GPUH</h4>
-            <UsageBarChart
-              data={
-                "jupyter" in data ?
-                  filterTime(data["jupyter"][mode]?.["gpuh"], selectedYear, useDefaultTimeRange)
-                :
-                  []
-              }
-              entities={ jupyterGPUProjects }
-              listEntities={ listProjects }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="jupyter-gpuh"
-            />
-          </Row>
-        )
-
-      if (Object.values(data.storage || {}).some(rows => rows.length > 0))
-        groups.push(
-          <StorageGraphs
-            key="storage"
-            storage={ data.storage }
-            weekly={ showWeekly }
-            selectedYear={ selectedYear }
-            useDefaultTimeRange={ useDefaultTimeRange }
-          />
-        )
+          )
+        if (charts.length > 0)
+          groups.push(
+            <ResourceGraphs key={ resource } name={ name }>
+              { charts }
+            </ResourceGraphs>
+          )
+      })
 
       if (groups.length === 0 && Object.keys(data).some(key => key !== "storage" && key !== "projects_mapping"))
         groups.push(
@@ -1060,77 +986,31 @@ export const ProjectUsersAccounting = () => {
     if (data) {
       let groups = []
 
-      if (selectedProject in supekCPU && supekCPU[selectedProject].length > 0)
-        groups.push(
-          <Row>
-            <h4>Supek CPUH</h4>
+      const resourceCharts = [
+        ["supek", "Supek", [["cpuh", supekCPU[selectedProject] || []], ["gpuh", supekGPU[selectedProject] || []]]],
+        ["padobran", "Padobran", [["cpuh", padobran[selectedProject] || []]]],
+        ["cloud", "Vrančić", [["cpuh", vrancicCPU[selectedProject] || []], ["gpuh", vrancicGPU[selectedProject] || []]]]
+      ]
+      resourceCharts.forEach(([resource, name, metrics]) => {
+        const charts = metrics.filter(([, entities]) => entities.length > 0).map(([metric, entities]) => (
+          <Row key={ `${resource}-${metric}` }>
+            <h4>{ name } { metric.toUpperCase() }</h4>
             <UsageBarChart
-              data={
-                filterTime(data[selectedProject]?.["supek"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
-              }
-              entities={ supekCPU[selectedProject] }
+              data={ filterTime(data[selectedProject]?.[resource]?.[mode]?.[metric], selectedYear, useDefaultTimeRange) }
+              entities={ entities }
               listEntities={ listUsers[selectedProject] || [] }
               timeKey={ showWeekly ? "week" : "month" }
-              stackId="supek-cpuh"
+              stackId={ `${resource}-${metric}` }
             />
           </Row>
-        )
-
-      if (selectedProject in supekGPU && supekGPU[selectedProject].length > 0)
-        groups.push(
-          <Row>
-            <h4>Supek GPUH</h4>
-            <UsageBarChart
-              data={ filterTime(data[selectedProject]?.["supek"]?.[mode]?.["gpuh"], selectedYear, useDefaultTimeRange) }
-              entities={ supekGPU[selectedProject] }
-              listEntities={ listUsers[selectedProject] || [] }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="supek-gpuh"
-            />
-          </Row>
-        )
-
-      if (selectedProject in padobran && padobran[selectedProject].length > 0)
-        groups.push(
-          <Row>
-            <h4>Padobran</h4>
-            <UsageBarChart
-              data={ filterTime(data[selectedProject]?.["padobran"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange) }
-              entities={ padobran[selectedProject] }
-              listEntities={ listUsers[selectedProject] || [] }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="padobran"
-            />
-          </Row>
-        )
-
-      if (selectedProject in vrancicCPU && vrancicCPU[selectedProject].length > 0)
-        groups.push(
-          <Row>
-            <h4>Vrančić CPUH</h4>
-            <UsageBarChart
-              data={ filterTime(data[selectedProject]?.["cloud"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange) }
-              entities={ vrancicCPU[selectedProject] }
-              listEntities={ listUsers[selectedProject] || [] }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="vrancic-cpuh"
-            />
-          </Row>
-        )
-
-      if (selectedProject in vrancicGPU && vrancicGPU[selectedProject].length > 0)
-        groups.push(
-          <Row>
-            <h4>Vrančić GPUH</h4>
-            <UsageBarChart
-              data={ filterTime(data[selectedProject]?.["cloud"]?.[mode]?.["gpuh"], selectedYear, useDefaultTimeRange) }
-              entities={ vrancicGPU[selectedProject] }
-              listEntities={ listUsers[selectedProject] || [] }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="vrancic-gpuh"
-            />
-          </Row>
-        )
+        ))
+        if (charts.length > 0)
+          groups.push(
+            <ResourceGraphs key={ resource } name={ name }>
+              { charts }
+            </ResourceGraphs>
+          )
+      })
 
       if ( groups.length == 0 )
         return (
@@ -1335,100 +1215,31 @@ export const ProjectAccounting = () => {
     if (data) {
       let groups = []
 
-      if (supekCPU.length > 0)
-        groups.push(
-          <Row>
-            <h4>Supek CPUH</h4>
+      const resourceCharts = [
+        ["supek", "Supek", [["cpuh", supekCPU], ["gpuh", supekGPU]]],
+        ["padobran", "Padobran", [["cpuh", padobran]]],
+        ["cloud", "Vrančić", [["cpuh", vrancicCPU], ["gpuh", vrancicGPU]]]
+      ]
+      resourceCharts.forEach(([resource, name, metrics]) => {
+        const charts = metrics.filter(([, entities]) => entities.length > 0).map(([metric, entities]) => (
+          <Row key={ `${resource}-${metric}` }>
+            <h4>{ name } { metric.toUpperCase() }</h4>
             <UsageBarChart
-              data={
-                "supek" in data ?
-                  filterTime(data["supek"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
-                :
-                  []
-              }
-              entities={ supekCPU }
+              data={ filterTime(data[resource]?.[mode]?.[metric], selectedYear, useDefaultTimeRange) }
+              entities={ entities }
               listEntities={ listProjects }
               timeKey={ showWeekly ? "week" : "month" }
-              stackId="supek-cpuh"
+              stackId={ `${resource}-${metric}` }
             />
           </Row>
-        )
-
-      if (supekGPU.length > 0)
-        groups.push(
-          <Row>
-            <h4>Supek GPUH</h4>
-            <UsageBarChart
-              data={
-                "supek" in data ?
-                  filterTime(data["supek"]?.[mode]?.["gpuh"], selectedYear, useDefaultTimeRange)
-                :
-                 []
-              }
-              entities={ supekGPU }
-              listEntities={ listProjects }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="supek-gpuh"
-            />
-          </Row>
-        )
-
-      if (padobran.length > 0)
-        groups.push(
-          <Row>
-            <h4>Padobran</h4>
-            <UsageBarChart
-              data={
-                "padobran" in data ?
-                  filterTime(data["padobran"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
-                :
-                  []
-              }
-              entities={ padobran }
-              listEntities={ listProjects }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="padobran"
-            />
-          </Row>
-        )
-
-      if (vrancicCPU.length > 0)
-        groups.push(
-          <Row>
-            <h4>Vrančić CPUH</h4>
-            <UsageBarChart
-              data={
-                "cloud" in data ?
-                  filterTime(data["cloud"]?.[mode]?.["cpuh"], selectedYear, useDefaultTimeRange)
-                :
-                  []
-              }
-              entities={ vrancicCPU }
-              listEntities={ listProjects }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="vrancic-cpuh"
-            />
-          </Row>
-        )
-
-      if (vrancicGPU.length > 0)
-        groups.push(
-          <Row>
-            <h4>Vrančić GPUH</h4>
-            <UsageBarChart
-              data={
-                "cloud" in data ?
-                  filterTime(data["cloud"]?.[mode]?.["gpuh"], selectedYear, useDefaultTimeRange)
-                :
-                  []
-              }
-              entities={ vrancicGPU }
-              listEntities={ listProjects }
-              timeKey={ showWeekly ? "week" : "month" }
-              stackId="vrancic-gpuh"
-            />
-          </Row>
-        )
+        ))
+        if (charts.length > 0)
+          groups.push(
+            <ResourceGraphs key={ resource } name={ name }>
+              { charts }
+            </ResourceGraphs>
+          )
+      })
 
       if ( groups.length == 0 )
         return (
