@@ -31,5 +31,5 @@ EXTERNAL_MEMBERSHIPS = Entry('external_memberships', 'external:memberships', Non
 EXTERNAL_SSH_KEYS = Entry('external_ssh_keys', 'external:ssh-keys', None)
 CRORIS_PERSON = Entry('croris_person', 'croris:person:{oib}', 20 * 60, 'oib')
 USER_USAGE = Entry('user_usage', 'usage:user:v3:{account}', None, 'account')
-PROJECT_USER_USAGE = Entry('project_user_usage', 'usage:leader:per-user:{account}', None, 'account')
-PROJECT_USAGE = Entry('project_usage', 'usage:leader:projects:{account}', None, 'account')
+PROJECT_USER_USAGE = Entry('project_user_usage', 'usage:leader:per-user:v2:{account}', None, 'account')
+PROJECT_USAGE = Entry('project_usage', 'usage:leader:projects:v2:{account}', None, 'account')
