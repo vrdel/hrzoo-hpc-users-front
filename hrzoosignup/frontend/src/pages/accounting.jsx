@@ -106,6 +106,10 @@ const IsLead = () => {
 
 const Navigation = () => {
   const activeBgColor = '#6C757D';
+  const isLead = IsLead()
+
+  if (!isLead)
+    return null
 
   return (
     <Nav tabs id="hzsi-navlinks" className="d-flex sticky-top">
@@ -325,7 +329,7 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange, weekly = fa
                   <Bar
                     dataKey={ field }
                     name={ label }
-                    fill="#12436D"
+                    fill="#B54A5A"
                     label={weekly ? false : { position: "top", fontSize: 11, fill: "#666", formatter: value => formatValue(value, unit) }}
                   />
                 </BarChart>
