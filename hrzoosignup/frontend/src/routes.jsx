@@ -1,6 +1,6 @@
 import React, { useContext } from 'react'
 import {
-  Routes, Route, BrowserRouter
+  Routes, Route, BrowserRouter, Navigate
 } from 'react-router';
 import BasePage from 'Components/BasePage';
 import LoginPrivate from 'Pages/login-private';
@@ -69,6 +69,15 @@ const ProtectedRoute = ({sessionData, children}) => {
     return children
   else
     return null
+}
+
+
+const ProjectLeaderRoute = ({sessionData, children}) => {
+  const { userDetails } = useContext(AuthContext)
+  const user = sessionData?.userdetails || userDetails
+  const isLead = user?.userproject_set?.some(item => item.role?.name === "lead")
+
+  return isLead ? children : <Navigate to="/ui/my-accounting" replace />
 }
 
 
@@ -217,8 +226,16 @@ const BaseRoutes = () => {
               {
                 sessionData.config.enable_accounting &&
                   <>
-                    <Route path="project-accounting" element={ <ProjectAccounting /> } />
-                    <Route path="project-users-accounting" element={ <ProjectUsersAccounting /> } />
+                    <Route path="project-accounting" element={
+                      <ProjectLeaderRoute sessionData={sessionData}>
+                        <ProjectAccounting />
+                      </ProjectLeaderRoute>
+                    } />
+                    <Route path="project-users-accounting" element={
+                      <ProjectLeaderRoute sessionData={sessionData}>
+                        <ProjectUsersAccounting />
+                      </ProjectLeaderRoute>
+                    } />
                     <Route path="my-accounting" element={ <MyAccounting /> } />
                   </>
               }
