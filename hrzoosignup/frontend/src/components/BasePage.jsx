@@ -41,22 +41,24 @@ const BasePage = ({sessionData=undefined}) => {
       staleTime: 15 * 60 * 1000
   })
 
-  if (status === 'success' && croRisData && !noToast)
-    if (croRisData['status']['code'] !== 200 && !noToast) {
-      // for person not having entry in CroRIS just skip silently
-      if (!croRisData['status']['message'].includes('Ne postoji traženi resurs')
-        && !croRisData['status']['message'].includes('Could not parse JSON data from CroRIS'))
-        toast.error(
-          <span className="font-monospace">
-            { croRisData['status']['message'] }
-          </span>, {
-            theme: 'colored',
-            autoClose: false,
-            toastId: 'basepage-no-croris',
-            onClose: () => setNoToast(true)
-          }
-        )
-    }
+  useEffect(() => {
+    if (status === 'success' && croRisData && !noToast)
+      if (croRisData['status']['code'] !== 200 && !noToast) {
+        // for person not having entry in CroRIS just skip silently
+        if (!croRisData['status']['message'].includes('Ne postoji traženi resurs')
+          && !croRisData['status']['message'].includes('Could not parse JSON data from CroRIS'))
+          toast.error(
+            <span className="font-monospace">
+              { croRisData['status']['message'] }
+            </span>, {
+              theme: 'colored',
+              autoClose: false,
+              toastId: 'basepage-no-croris',
+              onClose: () => setNoToast(true)
+            }
+          )
+      }
+  }, [status, croRisData, noToast])
 
   async function onYesCallback() {
     if (onYesCall === 'dologout') {
@@ -79,7 +81,7 @@ const BasePage = ({sessionData=undefined}) => {
     else {
       sessionData?.userdetails && setUserdetails(sessionData.userdetails)
       sessionData?.csrftoken && setCsrfToken(sessionData.csrftoken)
-      sessionData?.config?.enable_accounting && setEnableAccounting(sessionData.config.enable_accounting)
+      sessionData?.config && setEnableAccounting(Boolean(sessionData.config.enable_accounting))
       sessionData?.config?.grace_months && setBackendConfig(sessionData.config)
       const loginLocaleSet = localStorage.getItem('loginLocaleSet')
       if (loginLocaleSet && loginLocaleSet !== locale) {
@@ -87,7 +89,8 @@ const BasePage = ({sessionData=undefined}) => {
         localStorage.removeItem('loginLocaleSet')
       }
     }
-  }, [sessionData, isLoggedIn])
+  }, [sessionData, isLoggedIn, navigate, setUserdetails, setCsrfToken,
+    setEnableAccounting, setBackendConfig, locale, setLocale])
 
   if (isLoggedIn || sessionData.active)
     return (

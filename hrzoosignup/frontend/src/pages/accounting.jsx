@@ -93,26 +93,34 @@ const get_past_12_months = () => {
 }
 
 
-const IsLead = () => {
+const useIsProjectLeader = () => {
   const { userDetails } = useContext(AuthContext);
-
-  if (userDetails && "userproject_set" in userDetails)
-    return userDetails.userproject_set.map(item => item.role.name).includes("lead")
-
-  else
-    return false
+  return Boolean(userDetails?.userproject_set?.some(item => item.role?.name === "lead"))
 }
 
+const useAccountingError = (error) => {
+  useEffect(() => {
+    if (!error) return
+    toast.error(
+      <span className="font-monospace">{error.message}</span>, {
+        theme: "colored",
+        toastId: "accounting-record-error",
+        autoClose: 2500,
+        delay: 1000
+      }
+    )
+  }, [error])
+}
 
 const Navigation = () => {
   const activeBgColor = '#6C757D';
-  const isLead = IsLead()
+  const isLead = useIsProjectLeader()
 
   if (!isLead)
     return null
 
   return (
-    <Nav tabs id="hzsi-navlinks" className="d-flex sticky-top">
+    <Nav variant="tabs" id="hzsi-navlinks" className="d-flex sticky-top">
       <Nav.Item key='project-accounting' className='ms-3 mt-1'>
         <NavLink
           style={({isActive}) => isActive ? {'backgroundColor': activeBgColor} : {}}
@@ -490,11 +498,13 @@ const SelectProjectButton = ({ projects, subsetProjects, isOpen, setIsOpen, onSe
 }
 
 
-const AccountingSpinner = ({ pageTitle }) => (
+const AccountingSpinner = ({ pageTitle }) => {
+  const isLead = useIsProjectLeader()
+  return (
   <>
     <PageTitle pageTitle={ pageTitle } />
     {
-      IsLead() &&
+      isLead &&
         <Row className="mb-3">
           <Col md={ 6 } className="border-bottom border-opacity-25">
             <Navigation />
@@ -517,10 +527,12 @@ const AccountingSpinner = ({ pageTitle }) => (
       </Row>
     </Card.Body>
   </>
-)
+  )
+}
 
 
 export const MyAccounting = () => {
+  const isLead = useIsProjectLeader()
   const pageTitle = usePageTitle(location)
   const { userDetails } = useContext(AuthContext);
   const [padobranProjects, setPadobranProjects] = useState([])
@@ -554,17 +566,12 @@ export const MyAccounting = () => {
   useEffect(() => {
     if (status === 'error' && error.message.includes('403'))
       navigate(defaultUnAuthnRedirect)
-  }, [status])
+  }, [status, error, navigate])
 
   const onProjectSelect = (selected) => {
-    let index = subsetOfProjects.indexOf(selected)
-    if (index < 0) {
-      subsetOfProjects.push(selected)
-    } else {
-      subsetOfProjects.splice(index, 1)
-    }
-
-    setSubsetOfProjects([...subsetOfProjects])
+    setSubsetOfProjects(previous => previous.includes(selected)
+      ? previous.filter(item => item !== selected)
+      : [...previous, selected])
   }
 
   useEffect(() => {
@@ -601,18 +608,7 @@ export const MyAccounting = () => {
     }
   }, [status, data, subsetOfProjects, mode, showWeekly])
 
-  if (error) {
-    toast.error(
-      <span className="font-monospace">
-        { error.message }
-      </span>, {
-        theme: "colored",
-        toastId: "accounting-record-error",
-        autoClose: 2500,
-        delay: 1000
-      }
-    )
-  }
+  useAccountingError(error)
 
   if (status === "success") {
     if (data) {
@@ -686,7 +682,7 @@ export const MyAccounting = () => {
               <PageTitle pageTitle={ displayTitle } />
             </Row>
             {
-              IsLead() &&
+              isLead &&
                 <Row className="mb-3">
                   <Col md={ 6 } className="border-bottom border-opacity-25">
                     <Navigation />
@@ -745,7 +741,7 @@ export const MyAccounting = () => {
               </PageTitle>
             </Row>
             {
-              IsLead() &&
+              isLead &&
               <Row className="mb-3">
                 <Col md={ 6 } className="border-bottom border-opacity-25">
                   <Navigation />
@@ -767,6 +763,7 @@ export const MyAccounting = () => {
 
 
 export const ProjectUsersAccounting = () => {
+  const isLead = useIsProjectLeader()
   const pageTitle = usePageTitle(location)
   const { userDetails } = useContext(AuthContext);
   const [ years, setYears ] = useState([])
@@ -801,18 +798,12 @@ export const ProjectUsersAccounting = () => {
   useEffect(() => {
     if (status === 'error' && error.message.includes('403'))
       navigate(defaultUnAuthnRedirect)
-  }, [status, selectedProject])
+  }, [status, error, navigate])
 
   const onUserSelect = (selected) => {
-    let index = subsetUsers.indexOf(selected)
-
-    if (index < 0) {
-      subsetUsers.push(selected)
-    } else {
-      subsetUsers.splice(index, 1)
-    }
-
-    setSubsetUsers([...subsetUsers])
+    setSubsetUsers(previous => previous.includes(selected)
+      ? previous.filter(item => item !== selected)
+      : [...previous, selected])
   }
 
   useEffect(() => {
@@ -853,18 +844,7 @@ export const ProjectUsersAccounting = () => {
     }
   }, [status, data, mode, subsetUsers, selectedProject])
 
-  if (error) {
-    toast.error(
-      <span className="font-monospace">
-        { error.message }
-      </span>, {
-        theme: "colored",
-        toastId: "accounting-record-error",
-        autoClose: 2500,
-        delay: 1000
-      }
-    )
-  }
+  useAccountingError(error)
 
   const ProjectButton = () => (
     <Dropdown
@@ -1021,7 +1001,7 @@ export const ProjectUsersAccounting = () => {
               </PageTitle>
             </Row>
             {
-              IsLead() &&
+              isLead &&
                 <Row className="mb-3 align-items-start">
                   <Col md={ 6 } className="border-bottom border-opacity-25">
                     <Navigation />
@@ -1056,7 +1036,7 @@ export const ProjectUsersAccounting = () => {
               </PageTitle>
             </Row>
             {
-              IsLead() &&
+              isLead &&
                 <Row className="mb-3 align-items-start">
                   <Col md={ 6 } className="border-bottom border-opacity-25">
                     <Navigation />
@@ -1086,6 +1066,7 @@ export const ProjectUsersAccounting = () => {
 
 
 export const ProjectAccounting = () => {
+  const isLead = useIsProjectLeader()
   const pageTitle = usePageTitle(location)
   const { userDetails } = useContext(AuthContext);
   const [ years, setYears ] = useState([])
@@ -1118,18 +1099,12 @@ export const ProjectAccounting = () => {
   useEffect(() => {
     if (status === 'error' && error.message.includes('403'))
       navigate(defaultUnAuthnRedirect)
-  }, [status])
+  }, [status, error, navigate])
 
   const onProjectSelect = (selected) => {
-    let index = subsetProjects.indexOf(selected)
-
-    if (index < 0) {
-      subsetProjects.push(selected)
-    } else {
-      subsetProjects.splice(index, 1)
-    }
-
-    setSubsetProjects([...subsetProjects])
+    setSubsetProjects(previous => previous.includes(selected)
+      ? previous.filter(item => item !== selected)
+      : [...previous, selected])
   }
 
   useEffect(() => {
@@ -1160,18 +1135,7 @@ export const ProjectAccounting = () => {
     }
   }, [status, data, subsetProjects, mode])
 
-  if (error) {
-    toast.error(
-      <span className="font-monospace">
-        { error.message }
-      </span>, {
-        theme: "colored",
-        toastId: "accounting-record-error",
-        autoClose: 2500,
-        delay: 1000
-      }
-    )
-  }
+  useAccountingError(error)
 
   const controls = (
     <ButtonGroup className="d-flex align-items-center justify-content-between">
@@ -1251,7 +1215,7 @@ export const ProjectAccounting = () => {
               </PageTitle>
             </Row>
             {
-              IsLead() &&
+              isLead &&
                 <Row className="mb-3">
                   <Col md={ 6 } className="border-bottom border-opacity-25">
                     <Navigation />
@@ -1278,7 +1242,7 @@ export const ProjectAccounting = () => {
               </PageTitle>
             </Row>
             {
-              IsLead() &&
+              isLead &&
                 <Row className="mb-3">
                   <Col md={ 6 } className="border-bottom border-opacity-25">
                     <Navigation />
