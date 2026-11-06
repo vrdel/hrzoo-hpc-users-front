@@ -59,7 +59,8 @@ def _calculate_cloud_cpuh(data):
 
 def _is_storage_record(data):
     return any(pd.notna(data.get(field)) for field in (
-        "storage_user_mb", "storage_user_nfiles"
+        "storage_user_mb", "storage_user_nfiles",
+        "storage_project_mb", "storage_project_nfiles",
     ))
 
 

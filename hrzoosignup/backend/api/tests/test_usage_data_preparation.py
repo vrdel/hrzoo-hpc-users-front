@@ -35,10 +35,22 @@ class UsageDataFrameTests(unittest.TestCase):
                 })
 
     def test_zero_in_either_storage_field_is_a_storage_record(self):
-        for field in ("storage_user_mb", "storage_user_nfiles"):
+        for field in ("storage_user_mb", "storage_user_nfiles",
+                      "storage_project_mb", "storage_project_nfiles"):
             with self.subTest(field=field):
                 df = self.prepare([self.storage(**{field: 0})])
                 self.assertEqual(json.loads(df.iloc[0]["job_data"]), {field: 0})
+
+    def test_project_storage_retains_fields_without_adding_compute_fields(self):
+        df = self.prepare([{
+            "project": "project-a", "end_time": 1791237599,
+            "storage_project_mb": 144, "storage_project_nfiles": 253,
+        }])
+        self.assertIsNone(df.iloc[0]["user"])
+        self.assertTrue({"cpuh", "gpuh", "ngpus"}.isdisjoint(df.columns))
+        self.assertEqual(json.loads(df.iloc[0]["job_data"]), {
+            "storage_project_mb": 144, "storage_project_nfiles": 253,
+        })
 
     def test_mixed_chunks_preserve_compute_hours_and_omit_them_from_storage(self):
         for resource, counts in (("supek", {"ncpus": "8"}),
