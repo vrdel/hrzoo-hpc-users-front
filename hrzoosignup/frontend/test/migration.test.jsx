@@ -49,7 +49,8 @@ function LoginButton({ session }) {
 }
 
 test.each([[false, '/ui/my-accounting'], [true, '/ui/project-accounting']])(
-  'login uses the incoming accounting flag for a leader=%s', async (lead, target) => {
+  'login uses the incoming accounting flag and skips the private login referrer for a leader=%s', async (lead, target) => {
+    localStorage.setItem('referrer', JSON.stringify(['/ui/login-priv']));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<StrictMode><MemoryRouter initialEntries={['/ui/login']}><QueryClientProvider client={client}>
       <AuthContextProvider><LoginButton session={{ csrftoken: 'test', config: { enable_accounting: true },
