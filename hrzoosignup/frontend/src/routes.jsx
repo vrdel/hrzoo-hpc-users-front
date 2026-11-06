@@ -1,6 +1,8 @@
 import React, { useContext } from 'react'
+import ReferrerTracker from 'Components/ReferrerTracker'
+import ProjectLeaderRoute from 'Components/ProjectLeaderRoute'
 import {
-  Routes, Route, BrowserRouter, Navigate
+  Routes, Route, BrowserRouter
 } from 'react-router';
 import BasePage from 'Components/BasePage';
 import LoginPrivate from 'Pages/login-private';
@@ -41,24 +43,6 @@ import UserChange from 'Pages/users/change';
 import { ProjectsList } from 'Pages/projects/list';
 
 
-function getAndSetReferrer() {
-  let referrer = localStorage.getItem('referrer');
-  let stackUrls = undefined;
-
-  if (referrer)
-    stackUrls = JSON.parse(referrer);
-  else
-    stackUrls = new Array();
-
-  // track only last 3 urls
-  if (stackUrls.length === 3) {
-    stackUrls = new Array();
-    stackUrls.push(window.location.pathname);
-  }
-  else if (stackUrls.indexOf(window.location.pathname) === -1)
-    stackUrls.push(window.location.pathname);
-  localStorage.setItem('referrer', JSON.stringify(stackUrls));
-}
 
 
 const ProtectedRoute = ({sessionData, children}) => {
@@ -72,15 +56,6 @@ const ProtectedRoute = ({sessionData, children}) => {
 }
 
 
-const ProjectLeaderRoute = ({sessionData, children}) => {
-  const { userDetails } = useContext(AuthContext)
-  const user = sessionData?.userdetails || userDetails
-  const isLead = user?.userproject_set?.some(item => item.role?.name === "lead")
-
-  return isLead ? children : <Navigate to="/ui/my-accounting" replace />
-}
-
-
 const BaseRoutes = () => {
   const { status: sessionStatus, data: sessionData} = useQuery({
     queryKey: ['sessionactive'],
@@ -88,7 +63,6 @@ const BaseRoutes = () => {
   })
 
 
-  getAndSetReferrer();
 
   if (sessionStatus == 'success' && sessionData) {
     return (
@@ -97,6 +71,7 @@ const BaseRoutes = () => {
           v7_startTransition: true,
         }}
       >
+        <ReferrerTracker />
         <Routes>
           <Route path="ui" element={
             <Root /> }
