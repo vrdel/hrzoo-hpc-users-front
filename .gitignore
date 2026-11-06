@@ -41,3 +41,7 @@ hrzoosignup/frontend/*.local
 *.whl
 tags
 docker_kz/
+
+# Frontend test output
+hrzoosignup/frontend/coverage/
+hrzoosignup/frontend/junit.xml
