@@ -1,25 +1,21 @@
 import React, { useContext } from 'react'
 import { SharedData } from 'Pages/root';
-import { Helmet } from 'react-helmet-async'
+import { useLocation } from 'react-router'
 import { useIntl } from 'react-intl'
 
 
 const HeadTitle = () => {
   const { LinkTitles } = useContext(SharedData);
   const intl = useIntl()
+  const { pathname } = useLocation()
 
   const mainTitle = intl.formatMessage({
     defaultMessage: "Napredno računanje",
     description: "headtitle-main"
   })
 
-  return (
-    <Helmet>
-      <title>
-        { `${mainTitle} | ${ LinkTitles(location.pathname, intl) }` }
-      </title>
-    </Helmet>
-  )
+  const routeTitle = LinkTitles(pathname, intl)
+  return <title>{routeTitle ? `${mainTitle} | ${routeTitle}` : mainTitle}</title>
 }
 
 export default HeadTitle

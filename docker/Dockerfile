@@ -1,3 +1,5 @@
+FROM node:24.22.2-bookworm-slim AS node_runtime
+
 FROM rockylinux:8
 MAINTAINER dvrcic@srce.hr
 RUN groupadd user -g 1000 && useradd -u 1000 -g 1000 user -m -d /home/user -s /bin/zsh
@@ -37,7 +39,12 @@ RUN dnf -y install epel-release && \
       yum-utils \
       zsh
 RUN pip install -U pip; pip3 install -U pip
-RUN dnf module install -y nodejs:20
+# Use the official Node 24 LTS binaries, independent of Rocky's module streams.
+COPY --from=node_runtime /usr/local/bin/node /usr/local/bin/node
+COPY --from=node_runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
+    ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
+    node --version && npm --version
 RUN ln -s /home/user /home/dvrcic
 RUN passwd -d root
 VOLUME [ "/sys/fs/cgroup" ]

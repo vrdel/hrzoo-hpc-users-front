@@ -1,4 +1,5 @@
 import React from 'react';
+import HeadTitle from 'Components/HeadTitle';
 import { Outlet } from 'react-router';
 import { LinkTitles } from 'Config/link-titles';
 import { RequestTypesToSelect, UrlToRequestType } from 'Config/request-types';
@@ -18,6 +19,7 @@ const Root = () => {
       ResourceTypesToSelectAdmin,
       buildOptionsFromArray
     }}>
+      <HeadTitle />
       <AuthContextProvider>
         <Outlet />
       </AuthContextProvider>

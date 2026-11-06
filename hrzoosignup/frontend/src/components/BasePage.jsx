@@ -14,7 +14,6 @@ import { AuthContext } from 'Components/AuthContextProvider';
 import { defaultUnAuthnRedirect} from 'Config/default-redirect';
 import { useQuery } from '@tanstack/react-query';
 import { IntlContext } from 'Components/IntlContextProvider';
-import HeadTitle from 'Components/HeadTitle';
 
 export const ModalContext = React.createContext();
 
@@ -96,7 +95,6 @@ const BasePage = ({sessionData=undefined}) => {
     return (
       // TODO: <Container fluid={userMode ? "xl" : false} className="pt-1 d-flex flex-column" style={userMode ? {maxWidth: '1500px'} : {maxWidth: '100%'}}>
       <Container fluid="xl" className="pt-1 d-flex flex-column" style={{maxWidth: '1600px'}}>
-        <HeadTitle />
         <ModalAreYouSure
           isOpen={areYouSureModal}
           toggle={() => setAreYouSureModal(!areYouSureModal)}

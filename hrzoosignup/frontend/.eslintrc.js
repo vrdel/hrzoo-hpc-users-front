@@ -7,7 +7,8 @@ module.exports = {
     },
     "extends": [
         "eslint:recommended",
-        "plugin:react/recommended" ],
+        "plugin:react/recommended",
+        "plugin:react/jsx-runtime" ],
     "globals": {
         "Atomics": "readonly",
         "SharedArrayBuffer": "readonly"
@@ -27,7 +28,6 @@ module.exports = {
     "rules": {
         "no-unused-vars": ["error", { "vars": "all", "args": "after-used", "ignoreRestSiblings": false }],
         "react/prop-types": [0],
-        "react/jsx-uses-react": "error",
         "react/jsx-uses-vars": "error",
         "react/display-name": [0, { "ignoreTranspilerName": false }],
         "react/jsx-indent": [2, 2, {checkAttributes: true}],
