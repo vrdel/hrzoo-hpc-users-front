@@ -7,6 +7,7 @@ import pandas as pd
 from backend import models
 from django.conf import settings
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 
 RESOURCES_TAGS_MAPPING = {
     "supek": ["BIGMEM", "CPU", "GPU", "GPU-BIGMEM"],
@@ -64,6 +65,12 @@ def _is_storage_record(data):
     ))
 
 
+def _is_project_storage_record(data):
+    return any(pd.notna(data.get(field)) for field in (
+        "storage_project_mb", "storage_project_nfiles"
+    ))
+
+
 def _prepare_job_data(data):
     job_data = copy.deepcopy(data)
 
@@ -107,6 +114,7 @@ class Usage:
         self.missing_users = list()
         self.projects = dict()
         self.missing_projects = list()
+        self.project_leaders = {}
 
     def _split_into_chunks(self, n_chunks):
         avg = math.ceil(len(self.data) / float(n_chunks))
@@ -123,10 +131,14 @@ class Usage:
         df = pd.DataFrame.from_records(chunk)
 
         if "project" not in df:
-            df["project"] = df.apply(lambda row: None, axis=1)
+            df["project"] = None
 
         if "user" not in df:
-            df["user"] = df.apply(lambda row: None, axis=1)
+            df["user"] = None
+
+        # Missing keys in mixed user/project chunks otherwise become truthy NaNs.
+        for field in ("user", "project"):
+            df[field] = df[field].astype(object).where(df[field].notna(), None)
 
         users, missing_users = self._users(df["user"].unique())
         projects, missing_projects = self._projects(df["project"].unique())
@@ -217,6 +229,19 @@ class Usage:
 
         return projects_dict, missing_projects
 
+    def _project_leader(self, project):
+        if project.pk not in self.project_leaders:
+            memberships = list(models.UserProject.objects.filter(
+                project=project, role__name="lead"
+            ).select_related("user").order_by("pk")[:2])
+            if len(memberships) != 1:
+                raise ValidationError({"usage": [{"project": [
+                    f"Project {project.identifier} must have exactly one leader "
+                    "to assign project storage usage."
+                ]}]})
+            self.project_leaders[project.pk] = memberships[0].user
+        return self.project_leaders[project.pk]
+
     def save(self):
         n_rows = len(self.data)
         n_chunks = math.ceil(n_rows / self.chunk_size)
@@ -260,10 +285,12 @@ class Usage:
                             break
 
                 if project:
+                    user = self.users[record["user"]] if record["user"] else None
+                    if user is None and _is_project_storage_record(record):
+                        user = self._project_leader(project)
                     model_instances.append(
                         models.ResourceUsage(
-                            user=self.users[record["user"]] if record["user"]
-                            else None,
+                            user=user,
                             project=project,
                             end_time=record["end_time"],
                             resource_name=self.resource,

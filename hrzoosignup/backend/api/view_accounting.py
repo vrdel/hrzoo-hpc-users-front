@@ -238,10 +238,10 @@ class ResourceUsageAPI(APIView):
                 serializer.is_valid(raise_exception=True)
                 usage = serializer.save(resource=resource)
 
-            except serializers.ValidationError:
+            except serializers.ValidationError as exc:
                 status_code = status.HTTP_400_BAD_REQUEST
                 error_set = set()
-                for item in serializer.errors["usage"]:
+                for item in (serializer.errors or exc.detail)["usage"]:
                     for key, value in item.items():
                         error_set.add(f"{key}: {str(value[0])}")
                 return Response(
