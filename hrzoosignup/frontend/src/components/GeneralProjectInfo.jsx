@@ -4,7 +4,7 @@ import {
   Col,
   Form,
 } from 'react-bootstrap';
-import { TypeString, TypeColor } from 'Config/map-projecttypes';
+import { ProjectTypeLabel, TypeColor } from 'Config/map-projecttypes';
 import { FormattedMessage } from 'react-intl';
 import _ from "lodash";
 
@@ -247,7 +247,7 @@ export const ProjectTypeBadge = ({projectInfo}) => {
   if (projectInfo)
     return (
       <span className={`badge fw-normal position-relative ${TypeColor(projectInfo.project_type.name)}`} >
-        { TypeString(projectInfo.project_type.name) }
+        <ProjectTypeLabel type={projectInfo.project_type.name} />
         {
           _.findIndex(projectInfo.croris_finance, (fin) => fin.name?.toLowerCase().includes('euro')) > -1 &&
           <span className="position-absolute fw-normal top-100 start-100 translate-middle badge rounded-pill bg-danger">

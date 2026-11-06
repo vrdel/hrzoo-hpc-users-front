@@ -8,7 +8,7 @@ import StatusInfo from 'Components/user-info/StatusInfo';
 import InstituteTableInfo from 'Components/user-info/UserInstitute';
 import { EmptyCroRis, CroRisInfo } from 'Components/user-info/CroRis';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { TypeString, TypeColor } from 'Config/map-projecttypes';
+import { ProjectTypeLabel, TypeColor } from 'Config/map-projecttypes';
 import { StateIcons } from "Config/map-states";
 import { Link, useParams  } from 'react-router';
 import { convertToEuropean } from 'Utils/dates';
@@ -125,7 +125,7 @@ const UserProjectsTable = ({projects}) => {
                   </td>
                   <td className="align-middle text-center">
                     <span className={ `badge fw-normal position-relative ${TypeColor(pro.project.project_type.name)}` }>
-                      { TypeString(pro.project.project_type.name) }
+                      <ProjectTypeLabel type={pro.project.project_type.name} />
                       {
                         _.findIndex(pro.project.croris_finance, (fin) => fin.name?.toLowerCase().includes('euro')) > -1 &&
                         <span className="position-absolute fw-normal top-100 start-100 translate-middle badge rounded-pill bg-danger">
