@@ -1,0 +1,4 @@
+{
+  "regular": {"username": "e2e-regular", "password": "Local-browser-test-regular-42", "first_name": "Browser", "last_name": "Regular"},
+  "staff": {"username": "e2e-staff", "password": "Local-browser-test-staff-42", "first_name": "Browser", "last_name": "Staff"}
+}
