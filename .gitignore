@@ -45,3 +45,8 @@ docker_kz/
 # Frontend test output
 hrzoosignup/frontend/coverage/
 hrzoosignup/frontend/junit.xml
+
+# Playwright artifacts
+hrzoosignup/frontend/test-results/
+hrzoosignup/frontend/playwright-report/
+hrzoosignup/frontend/playwright/.cache/

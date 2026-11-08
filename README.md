@@ -93,3 +93,42 @@ After `npm run build-prod`, `npm run test:browser` launches an isolated headless
 Chrome session and checks the production application with synthetic API data.
 Set `CHROME_BIN` if Chrome is not available as `google-chrome`. Perform live
 authentication and API acceptance checks against the deployment environment.
+
+### Playwright with Django
+
+Install the Python/Node dependencies and Chromium once, then run the five smoke tests:
+
+```bash
+./scripts/test-e2e.sh --install
+./scripts/test-e2e.sh
+```
+
+The runner builds the real Webpack production bundle into a temporary directory,
+starts Django on `http://127.0.0.1:8001`, migrates an isolated SQLite database, and
+seeds a regular user, a staff user, and one project. Both users authenticate through
+`/ui/login-priv`; tests use the real session, CSRF middleware, and backend APIs.
+No API interception or authentication bypass is involved. The test settings do not
+read deployment configuration, and fixture users have no CroRIS identifier, so
+these flows do not contact external services. Leave port 8001 free; an existing
+server is deliberately never reused.
+
+To use a dedicated PostgreSQL database instead, set `HZSI_E2E_DB_NAME` (which must
+start with `hzsi_e2e`), plus `HZSI_E2E_DB_HOST`, `HZSI_E2E_DB_PORT`,
+`HZSI_E2E_DB_USER`, and `HZSI_E2E_DB_PASSWORD`. CI provisions PostgreSQL 15 and runs
+the same command. Temporary bundles and the default SQLite database are cleaned
+up when the runner exits. Production settings, databases, and bundle manifests
+are untouched.
+
+From `hrzoosignup/frontend`, the additional commands are `npm run test:e2e:ui`,
+`npm run test:e2e:headed`, and `npm run test:e2e:report`. Run them inside the project
+Python environment (`poetry run -- npm run test:e2e:ui`, for example), or supply
+`HZSI_E2E_PYTHON` as an absolute Python interpreter path. `CHROME_BIN` optionally
+selects a system Chrome executable; Playwright's video encoder must still be
+installed. On Linux, browser system libraries can be installed with
+`npx playwright install --with-deps chromium`.
+
+Failure screenshots, video, and traces are saved under
+`hrzoosignup/frontend/test-results/`; the HTML report is under
+`hrzoosignup/frontend/playwright-report/`. GitHub Actions uploads both directories.
+The suite covers private login/CSRF, unauthenticated redirects, personal
+information, staff request management, and selecting/editing a new-request form.
