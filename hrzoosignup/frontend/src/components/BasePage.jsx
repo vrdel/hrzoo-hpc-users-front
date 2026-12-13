@@ -81,7 +81,7 @@ const BasePage = ({sessionData=undefined}) => {
       sessionData?.userdetails && setUserdetails(sessionData.userdetails)
       sessionData?.csrftoken && setCsrfToken(sessionData.csrftoken)
       sessionData?.config && setEnableAccounting(Boolean(sessionData.config.enable_accounting))
-      sessionData?.config?.grace_months && setBackendConfig(sessionData.config)
+      sessionData?.config && setBackendConfig(sessionData.config)
       const loginLocaleSet = localStorage.getItem('loginLocaleSet')
       if (loginLocaleSet && loginLocaleSet !== locale) {
         setLocale(loginLocaleSet)

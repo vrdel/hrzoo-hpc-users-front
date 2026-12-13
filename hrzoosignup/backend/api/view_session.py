@@ -26,6 +26,7 @@ class IsSessionActive(APIView):
                     'config': {
                         'enable_edugain': settings.SAML_EDUGAINENABLE,
                         "enable_accounting": settings.SHOW_GRAPHS,
+                        "enable_storage_accounting": getattr(settings, "SHOW_STORAGE_GRAPHS", False),
                         "grace_months": settings.GRACE_MONTHS,
                         "extend_warning_days": settings.EXTEND_WARNING_DAYS,
                         "edugainattrs": settings.SAML_EDUGAINATTRS,
@@ -51,6 +52,7 @@ class IsSessionActive(APIView):
                     'config': {
                         'enable_edugain': settings.SAML_EDUGAINENABLE,
                         "enable_accounting": settings.SHOW_GRAPHS,
+                        "enable_storage_accounting": getattr(settings, "SHOW_STORAGE_GRAPHS", False),
                         "grace_months": settings.GRACE_MONTHS,
                         "extend_warning_days": settings.EXTEND_WARNING_DAYS,
                         "edugainattrs": settings.SAML_EDUGAINATTRS,

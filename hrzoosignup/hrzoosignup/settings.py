@@ -106,6 +106,7 @@ try:
     PERMISSIONS_STAFF = config.get('PERMISSIONS', 'Staff')
 
     SHOW_GRAPHS = config.getboolean("ACCOUNTING", "ShowGraphs")
+    SHOW_STORAGE_GRAPHS = config.getboolean("ACCOUNTING", "ShowStorageGraphs", fallback=False)
     ALLOWED_RESOURCES = [
         item.strip() for item in config.get(
             "ACCOUNTING", "AllowedResources"

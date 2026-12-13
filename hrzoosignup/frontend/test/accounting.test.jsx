@@ -30,12 +30,12 @@ const usage = { supek: modes, projects_mapping: { 'project-1': 'Project One' }, 
   { date, month, storage_user_mb: 2048, storage_user_nfiles: 10 }
 ] } };
 
-function mount(children, user = { username: 'member', userproject_set: [] }) {
+function mount(children, user = { username: 'member', userproject_set: [] }, backendConfig = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const view = render(<StrictMode><MemoryRouter><QueryClientProvider client={client}>
     <IntlProvider locale="en" defaultLocale="hr" messages={messages}>
       <SharedData.Provider value={{ LinkTitles: () => 'Usage' }}>
-        <AuthContext.Provider value={{ userDetails: user }}>{children}</AuthContext.Provider>
+        <AuthContext.Provider value={{ userDetails: user, backendConfig }}>{children}</AuthContext.Provider>
       </SharedData.Provider>
     </IntlProvider>
   </QueryClientProvider></MemoryRouter></StrictMode>);
@@ -65,14 +65,31 @@ test.each([
   client.clear();
 });
 
-test('personal storage renders GB and file counts inside the resource card', async () => {
+test('enabled storage renders GB and file counts inside the resource card', async () => {
   api.fetchAccountingData.mockResolvedValue(usage);
-  const { client } = mount(<MyAccounting />);
+  const { client } = mount(<MyAccounting />, undefined, { enable_storage_accounting: true });
   const card = await screen.findByRole('region', { name: 'Supek' });
   expect(within(card).getByRole('heading', { name: 'Storage used (GB)' })).toBeInTheDocument();
   expect(within(card).getByRole('heading', { name: 'Number of files' })).toBeInTheDocument();
   expect(within(card).getAllByText('2').length).toBeGreaterThan(0);
   expect(screen.queryByText('Leader view - projects')).not.toBeInTheDocument();
+  client.clear();
+});
+
+test.each([{}, { enable_storage_accounting: false }])('storage stays hidden for configuration %j while compute graphs remain visible', async backendConfig => {
+  api.fetchAccountingData.mockResolvedValue({ ...usage, storage: {
+    ...usage.storage,
+    archive: [{ date: '1999-01-15', month: '01/1999', storage_user_mb: 1024 }]
+  } });
+  const { client } = mount(<MyAccounting />, undefined, backendConfig);
+  const card = await screen.findByRole('region', { name: 'Supek' });
+  expect(within(card).getByRole('heading', { name: 'CPUH' })).toBeInTheDocument();
+  expect(within(card).getByRole('heading', { name: 'GPUH' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Storage used (GB)' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Number of files' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'archive' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Years' }));
+  expect(screen.queryByText('1999')).not.toBeInTheDocument();
   client.clear();
 });
 
