@@ -224,12 +224,10 @@ const UsersListTable = ({ data, pageTitle, activeList=false }) => {
     fieldsView = fieldsView.filter(e => e.person_institution.toLowerCase().includes(searchInstitution.toLowerCase()))
 
   if (searchEmail) {
-    if (activeList)
-      fieldsView = fieldsView.filter(e => e.username.toLowerCase().includes(searchEmail.toLowerCase()) ||
-        e.person_username.includes(searchEmail.toLowerCase())
-      )
-    else
-      fieldsView = fieldsView.filter(e => e.username.includes(searchEmail.toLowerCase()))
+    const search = searchEmail.toLowerCase()
+    fieldsView = fieldsView.filter(e => e.username.toLowerCase().includes(search) ||
+      (e.person_username || "").toLowerCase().includes(search)
+    )
   }
 
   if (searchProject)
@@ -306,18 +304,10 @@ const UsersListTable = ({ data, pageTitle, activeList=false }) => {
                   />
                 </th>
                 <th className="fw-normal"  style={{minWidth: '296px'}}>
-                  {
-                    activeList ?
-                      <FormattedMessage
-                        defaultMessage="Korisničko ime i AAI oznaka"
-                        description="userlist-column-header-3-1"
-                      />
-                    :
-                      <FormattedMessage
-                        defaultMessage="AAI oznaka"
-                        description="userlist-column-header-3-2"
-                      />
-                  }
+                  <FormattedMessage
+                    defaultMessage="Korisničko ime i AAI oznaka"
+                    description="userlist-column-header-3-1"
+                  />
                 </th>
                 <th className="fw-normal" style={{minWidth: '146px', cursor: 'pointer'}}
                   onClick={() => {
@@ -508,7 +498,7 @@ const UsersListTable = ({ data, pageTitle, activeList=false }) => {
                       </td>
                       <td className="p-3 align-middle text-center font-monospace" style={{wordBreak: 'break-all'}}>
                         {
-                          activeList &&
+                          user.person_username &&
                           <Row className="g-0">
                             <Col className="font-monospace fw-bold text-success d-flex justify-content-center align-items-center align-self-center">
                               { user.person_username }
@@ -707,8 +697,8 @@ export const UsersInactiveList = () => {
             </th>
             <th className="fw-normal"  style={{minWidth: '296px'}}>
               <FormattedMessage
-                defaultMessage="AAI oznaka"
-                description="userlist-column-header-3-2"
+                defaultMessage="Korisničko ime i AAI oznaka"
+                description="userlist-column-header-3-1"
               />
             </th>
             <th className="fw-normal" style={{minWidth: '146px', cursor: 'pointer'}}

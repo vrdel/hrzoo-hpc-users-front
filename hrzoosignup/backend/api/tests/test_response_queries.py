@@ -95,6 +95,10 @@ class ResponseQueryTests(TestCase):
 
     def test_inactive_users_history_and_zero_keys(self):
         empty = self.user('no-projects')
+        empty.person_username = 'unassigned'
+        empty.save()
+        self.owner.person_username = 'former-owner'
+        self.owner.save()
         models.UserProjectHistory.objects.create(
             user=self.owner, project=None, project_identifier='deleted',
             role='lead', date_left=self.now,
@@ -105,11 +109,22 @@ class ResponseQueryTests(TestCase):
         )
         data = self.measured(3, lambda: UsersInfoInactive().get(self.request).data)
         self.assertEqual(data[0]['username'], empty.username)
+        self.assertEqual(data[0]['person_username'], 'unassigned')
         self.assertEqual(data[0]['n_ssh_key'], 0)
         self.assertFalse(data[0]['ssh_key'])
         owner = next(row for row in data if row['username'] == 'owner')
+        self.assertEqual(owner['person_username'], 'former-owner')
         self.assertIn({'identifier': 'deleted', 'state': '', 'role': 'lead', 'type': ''}, owner['projects'])
         self.assertIn({'identifier': 'p0', 'state': 'approve', 'role': 'collaborator', 'type': 'internal'}, owner['projects'])
+
+    def test_inactive_users_cache_without_usernames_is_rebuilt(self):
+        self.owner.person_username = 'former-owner'
+        self.owner.save()
+        with patch.object(store, 'get', return_value=[{'username': self.owner.username}]):
+            data = self.measured(3, lambda: UsersInfoInactive().get(self.request).data)
+        owner = next(row for row in data if row['username'] == self.owner.username)
+        self.assertEqual(owner['person_username'], 'former-owner')
+        store.set.assert_called_once()
 
     def test_all_personal_role_and_single_project_responses(self):
         models.UserProject.objects.create(user=self.owner, project=self.projects[0], role=self.collaborator)
