@@ -132,3 +132,22 @@ Failure screenshots, video, and traces are saved under
 `hrzoosignup/frontend/playwright-report/`. GitHub Actions uploads both directories.
 The suite covers private login/CSRF, unauthenticated redirects, personal
 information, staff request management, and selecting/editing a new-request form.
+
+
+### Storage accounting graphs
+
+Set the storage graph visibility in `hzsi.conf`:
+
+```ini
+[ACCOUNTING]
+ShowGraphs = True
+ShowStorageGraphs = False
+```
+
+`ShowStorageGraphs` defaults to `False` when omitted. Set it to `True` to show
+storage usage and file-count graphs on the personal accounting page. CPU/GPU
+graphs follow the existing `ShowGraphs` option. Storage records are still ingested
+and retained. The session endpoint passes this flag to the frontend as
+`config.enable_storage_accounting`.
+
+Restart Django after changing the configuration, then reload the browser page.

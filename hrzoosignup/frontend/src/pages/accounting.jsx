@@ -534,7 +534,8 @@ const AccountingSpinner = ({ pageTitle }) => {
 export const MyAccounting = () => {
   const isLead = useIsProjectLeader()
   const pageTitle = usePageTitle(location)
-  const { userDetails } = useContext(AuthContext);
+  const { userDetails, backendConfig } = useContext(AuthContext);
+  const showStorageGraphs = backendConfig?.enable_storage_accounting ?? false
   const [padobranProjects, setPadobranProjects] = useState([])
   const [supekCPUProjects, setSupekCPUProjects] = useState([])
   const [supekGPUProjects, setSupekGPUProjects] = useState([])
@@ -597,7 +598,7 @@ export const MyAccounting = () => {
           subsetOfProjects.length === 0 || subsetOfProjects.includes(project)
         ).sort())
       })
-      Object.values(data.storage || {}).forEach(rows => {
+      Object.values(showStorageGraphs ? data.storage || {} : {}).forEach(rows => {
         ["storage_user_mb", "storage_user_nfiles"].forEach(field => {
           storageByPeriod(rows, field, showWeekly).forEach(row => availableYears.add(row.month.substring(3)))
         })
@@ -606,7 +607,7 @@ export const MyAccounting = () => {
       setYears(Array.from(availableYears).sort())
       setProjectsMapping(data.projects_mapping || {})
     }
-  }, [status, data, subsetOfProjects, mode, showWeekly])
+  }, [status, data, subsetOfProjects, mode, showWeekly, showStorageGraphs])
 
   useAccountingError(error)
 
@@ -621,7 +622,7 @@ export const MyAccounting = () => {
         ["galaxy", "Galaxy", [["cpuh", galaxyProjects]]],
         ["cloud", "Vrančić", []]
       ]
-      Object.keys(data.storage || {}).forEach(resource => {
+      Object.keys(showStorageGraphs ? data.storage || {} : {}).forEach(resource => {
         if (!resourceCharts.some(([key]) => key === resource))
           resourceCharts.push([resource, resource, []])
       })
@@ -638,7 +639,7 @@ export const MyAccounting = () => {
             />
           </Row>
         ))
-        const storage = data.storage?.[resource] || []
+        const storage = showStorageGraphs ? data.storage?.[resource] || [] : []
         if (storage.some(row => row.storage_user_mb != null || row.storage_user_nfiles != null))
           charts.push(
             <StorageGraphs

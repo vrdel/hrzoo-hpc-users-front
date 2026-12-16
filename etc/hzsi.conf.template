@@ -88,6 +88,8 @@ Staff = dvrcic@aai-test.hr
 
 [ACCOUNTING]
 ShowGraphs = True
+# Show personal storage usage and file-count graphs.
+ShowStorageGraphs = False
 AllowedResources = supek, cloud, padobran, jupyter, galaxy
 ChunkSize = 5000
 

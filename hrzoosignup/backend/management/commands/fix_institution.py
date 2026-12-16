@@ -38,6 +38,11 @@ class Command(BaseCommand):
             help="Set user person_institution to CroRIS names",
         )
         parser.add_argument(
+            "--ignore-manual-set",
+            action="store_true",
+            help="With --user, also process manually set institutions",
+        )
+        parser.add_argument(
             "--project",
             action="store_true",
             dest="project_yes",
@@ -178,16 +183,17 @@ class Command(BaseCommand):
 
     def _fix_user_institutions(self, options):
         any_changed = False
+        ignore_manual_set = options.get('ignore_manual_set', False)
         users = self.user_model.objects.all()
         for user in users:
             try:
-                if user.person_institution_manual_set:
+                if user.person_institution_manual_set and not ignore_manual_set:
                     continue
                 user_inst_oib = user.person_institution_oib
                 croris_institute = CrorisInstitutions.objects.get(oib=user_inst_oib)
 
                 if user_inst_oib and croris_institute:
-                    if user.person_institution != croris_institute.name_short and not user.person_institution_manual_set:
+                    if user.person_institution != croris_institute.name_short:
                         old_institution = user.person_institution if user.person_institution else 'NONE'
                         self.stdout.write(self.style.NOTICE(f'User {user.username} old institution name {old_institution} updated to new CroRIS name {croris_institute}'))
                         if options.get('cron', None):
@@ -316,6 +322,8 @@ class Command(BaseCommand):
                         user.save()
 
         for user in users:
+            if user.person_institution_manual_set and not ignore_manual_set:
+                continue
             if 'gmail' in user.person_mail:
                 if user.person_institution in self.inst_maps.all_from():
                     user.person_institution = self.inst_maps.get(user.person_institution)

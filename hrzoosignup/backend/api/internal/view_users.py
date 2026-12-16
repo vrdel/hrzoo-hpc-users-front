@@ -78,7 +78,8 @@ class UsersInfoInactive(APIView):
                                    entries.INACTIVE_USERS.name, monotonic() - cache_started,
                                    len(ret_data),
                                    len(pickle.dumps(ret_data, protocol=pickle.HIGHEST_PROTOCOL)) / 1_000_000)
-            if ret_data is not None:
+            # Rebuild cached responses written before usernames were included.
+            if ret_data is not None and all("person_username" in user for user in ret_data):
                 return Response(ret_data, status=status.HTTP_200_OK)
 
             users = models.User.objects.filter(status=False).annotate(
@@ -116,6 +117,7 @@ class UsersInfoInactive(APIView):
                 if not projects_list:
                     users_noproject.append({
                         "username": user.username,
+                        "person_username": user.person_username,
                         "first_name": user.first_name,
                         "last_name": user.last_name,
                         "person_institution": user.person_institution,
@@ -129,6 +131,7 @@ class UsersInfoInactive(APIView):
                 else:
                     users_inactiveprojects.append({
                         "username": user.username,
+                        "person_username": user.person_username,
                         "first_name": user.first_name,
                         "last_name": user.last_name,
                         "person_institution": user.person_institution,
