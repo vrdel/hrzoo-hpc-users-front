@@ -18,8 +18,7 @@ import UserDetailsPopover from 'Components/UserDetailsPopover';
 import { IntlContext } from 'Components/IntlContextProvider';
 import { LanguageButtonNav } from 'Components/LocaleButton';
 import { FormattedMessage } from 'react-intl';
-import SrceLogoHead from 'Assets/srce-logo-head.svg';
-import SrceLogoHeadEn from 'Assets/srce-logo-head-en.svg';
+import SrceLogo from 'Components/SrceLogo';
 import ThemeSwitch from 'Components/ThemeSwitch';
 import { useIntl } from 'react-intl'
 
@@ -40,12 +39,12 @@ const Navigation = () => {
             locale === 'hr' ?
               <a href={intl.formatMessage({ defaultMessage: "https://www.srce.unizg.hr/napredno-racunanje", description: 'navigation-brand-link' })}
                 target="_blank" rel="noopener noreferrer">
-                <img src={SrceLogoHead} id="srcelogohr" alt="SRCE Logo HR" style={{ width: 530, height: "auto" }} />
+                <SrceLogo locale={locale} style={{ width: 530, height: "auto" }} />
               </a>
             :
               <a href={intl.formatMessage({ defaultMessage: "https://www.srce.unizg.hr/napredno-racunanje", description: 'navigation-brand-link' })}
                 target="_blank" rel="noopener noreferrer">
-                <img src={SrceLogoHeadEn} id="srcelogoen" alt="SRCE Logo EN" style={{ width: 540, height: "auto" }} />
+                <SrceLogo locale={locale} style={{ width: 540, height: "auto" }} />
               </a>
           }
         </span>
@@ -54,12 +53,12 @@ const Navigation = () => {
             locale === 'hr' ?
               <a href={intl.formatMessage({ defaultMessage: "https://www.srce.unizg.hr/napredno-racunanje", description: 'navigation-brand-link' })}
                 target="_blank" rel="noopener noreferrer">
-                <img src={SrceLogoHead} id="srcelogohr" alt="SRCE Logo HR" style={{ width: 320, height: "auto" }} />
+                <SrceLogo locale={locale} style={{ width: 320, height: "auto" }} />
               </a>
             :
               <a href={intl.formatMessage({ defaultMessage: "https://www.srce.unizg.hr/napredno-racunanje", description: 'navigation-brand-link' })}
                 target="_blank" rel="noopener noreferrer">
-                <img src={SrceLogoHeadEn} id="srcelogoen" alt="SRCE Logo EN" style={{ width: 330, height: "auto" }} />
+                <SrceLogo locale={locale} style={{ width: 330, height: "auto" }} />
               </a>
           }
         </span>
