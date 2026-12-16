@@ -4,7 +4,9 @@ const { login } = require('./helpers/session');
 test('navbar dark mode persists through reloads, languages and navigation with readable SVG logos', async ({ page }, testInfo) => {
   await login(page);
   const root = page.locator('html');
-  const toggle = page.getByRole('switch', { name: 'Dark mode' });
+  const toggle = page.locator('#hzsi-theme-button');
+  await expect(toggle).toHaveAccessibleName('Dark mode');
+  await expect(toggle.locator('svg')).toHaveAttribute('data-icon', 'moon');
   await expect(root).toHaveAttribute('data-bs-theme', 'light');
   const language = page.locator('#hzsi-nav').getByRole('button', { name: 'HR', exact: true });
   expect(await toggle.evaluate((input, button) => Boolean(input.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING), await language.elementHandle())).toBe(true);
@@ -13,7 +15,8 @@ test('navbar dark mode persists through reloads, languages and navigation with r
   const lightLogo = await logo.getAttribute('src');
   await toggle.click();
   await expect(root).toHaveAttribute('data-bs-theme', 'dark');
-  await expect(toggle).toBeChecked();
+  await expect(toggle).toHaveAccessibleName('Light mode');
+  await expect(toggle.locator('svg')).toHaveAttribute('data-icon', 'sun');
   await expect(logo).not.toHaveAttribute('src', lightLogo);
   await expect(page.locator('#hzsi-nav')).toHaveCSS('background-color', 'rgb(33, 37, 41)');
   await expect(page.locator('#hzsi-contentwrap')).toHaveCSS('background-color', 'rgb(33, 37, 41)');
@@ -31,9 +34,9 @@ test('navbar dark mode persists through reloads, languages and navigation with r
   await page.screenshot({ path: testInfo.outputPath('dark-desktop.png'), fullPage: true });
 
   await page.reload();
-  await expect(page.getByRole('switch', { name: 'Dark mode' })).toBeChecked();
+  await expect(toggle).toHaveAccessibleName('Light mode');
   await language.click();
-  await expect(page.getByRole('switch', { name: 'Tamni način' })).toBeChecked();
+  await expect(toggle).toHaveAccessibleName('Svijetli način');
   await checkLogo('#hzsi-nav .hzsi-brand-logo:visible', '#d51f36');
   await checkLogo('#hzsi-footer .hzsi-brand-logo', '#d71635');
   await page.locator('#hzsi-nav').getByRole('button', { name: 'EN', exact: true }).click();
@@ -54,7 +57,8 @@ test('navbar dark mode persists through reloads, languages and navigation with r
   await page.keyboard.press('Space');
   await expect(root).toHaveAttribute('data-bs-theme', 'light');
   await page.reload();
-  await expect(toggle).not.toBeChecked();
+  await expect(toggle).toHaveAccessibleName('Dark mode');
+  await expect(toggle.locator('svg')).toHaveAttribute('data-icon', 'moon');
   await expect(root).toHaveAttribute('data-bs-theme', 'light');
 });
 

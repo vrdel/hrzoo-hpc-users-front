@@ -32,21 +32,24 @@ test('defaults to light and restores only valid saved themes before rendering', 
   expect(initializeTheme()).toBe('light');
 });
 
-test('keyboard switch persists a dark theme across remounts and switches back to light', async () => {
+test('keyboard button shows the target mode icon and persists the theme across remounts', async () => {
   const user = userEvent.setup();
   const { unmount } = render(switchView());
-  const toggle = screen.getByRole('switch', { name: 'Tamni način' });
-  expect(toggle).not.toBeChecked();
+  const toggle = screen.getByRole('button', { name: 'Tamni način' });
+  expect(toggle.querySelector('svg')).toHaveAttribute('data-icon', 'moon');
   await user.tab();
   expect(toggle).toHaveFocus();
   await user.keyboard(' ');
-  expect(toggle).toBeChecked();
+  expect(toggle).toHaveAccessibleName('Svijetli način');
+  expect(toggle.querySelector('svg')).toHaveAttribute('data-icon', 'sun');
   expect(localStorage.getItem(themeStorageKey)).toBe('dark');
   expect(document.documentElement).toHaveAttribute('data-bs-theme', 'dark');
   unmount();
   render(switchView());
-  expect(screen.getByRole('switch')).toBeChecked();
-  await user.click(screen.getByRole('switch'));
+  expect(screen.getByRole('button')).toHaveAccessibleName('Svijetli način');
+  await user.click(screen.getByRole('button'));
+  expect(screen.getByRole('button')).toHaveAccessibleName('Tamni način');
+  expect(screen.getByRole('button').querySelector('svg')).toHaveAttribute('data-icon', 'moon');
   expect(localStorage.getItem(themeStorageKey)).toBe('light');
   expect(document.documentElement).toHaveAttribute('data-bs-theme', 'light');
 });
@@ -54,9 +57,9 @@ test('keyboard switch persists a dark theme across remounts and switches back to
 test('changing language retains the selected theme and translates the accessible label', async () => {
   const user = userEvent.setup();
   const { rerender } = render(switchView());
-  await user.click(screen.getByRole('switch'));
+  await user.click(screen.getByRole('button'));
   rerender(switchView('en'));
-  expect(screen.getByRole('switch', { name: 'Dark mode' })).toBeChecked();
+  expect(screen.getByRole('button', { name: 'Light mode' })).toBeInTheDocument();
 });
 
 test('theme remains usable when browser storage is blocked', async () => {
@@ -65,8 +68,8 @@ test('theme remains usable when browser storage is blocked', async () => {
   expect(initializeTheme()).toBe('light');
   const user = userEvent.setup();
   render(switchView());
-  await user.click(screen.getByRole('switch'));
-  expect(screen.getByRole('switch')).toBeChecked();
+  await user.click(screen.getByRole('button'));
+  expect(screen.getByRole('button')).toHaveAccessibleName('Svijetli način');
   expect(document.documentElement).toHaveAttribute('data-bs-theme', 'dark');
 });
 
@@ -76,10 +79,10 @@ test('synchronizes theme changes and reset from another tab', () => {
     localStorage.setItem(themeStorageKey, 'dark');
     window.dispatchEvent(new StorageEvent('storage', { key: themeStorageKey, newValue: 'dark' }));
   });
-  expect(screen.getByRole('switch')).toBeChecked();
+  expect(screen.getByRole('button')).toHaveAccessibleName('Svijetli način');
   act(() => {
     localStorage.clear();
     window.dispatchEvent(new StorageEvent('storage', { key: null }));
   });
-  expect(screen.getByRole('switch')).not.toBeChecked();
+  expect(screen.getByRole('button')).toHaveAccessibleName('Tamni način');
 });

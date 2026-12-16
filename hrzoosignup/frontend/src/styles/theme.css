@@ -74,14 +74,12 @@
   background-blend-mode: multiply;
 }
 
-.hzsi-theme-switch,
-.hzsi-theme-switch label,
-.hzsi-theme-switch input {
-  cursor: pointer;
-}
-
-.hzsi-theme-switch label {
-  padding-left: .25rem;
+.hzsi-theme-button {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  --bs-btn-hover-bg: var(--bs-tertiary-bg);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
 }
 
 .popover {

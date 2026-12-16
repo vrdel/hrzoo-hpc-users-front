@@ -287,6 +287,10 @@
     "defaultMessage": "Nijedan projekt ne zadovoljava pretragu",
     "description": "project-list-emptytable-noresults"
   },
+  "4uMUA1": {
+    "defaultMessage": "Svijetli način",
+    "description": "theme-light-mode"
+  },
   "4wuDbg": {
     "defaultMessage": "voditelj",
     "description": "userinfo-croris-badgelead"

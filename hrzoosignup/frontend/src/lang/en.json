@@ -287,6 +287,10 @@
     "defaultMessage": "No project meet the search criteria",
     "description": "project-list-emptytable-noresults"
   },
+  "4uMUA1": {
+    "defaultMessage": "Light mode",
+    "description": "theme-light-mode"
+  },
   "4wuDbg": {
     "defaultMessage": "manager",
     "description": "userinfo-croris-badgelead"
