@@ -5,6 +5,17 @@
 <html lang="hr">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Apply the saved mode before the application bundle loads.
+      try {
+        document.documentElement.dataset.bsTheme = localStorage.getItem('hzsi-theme') === 'dark' ? 'dark' : 'light';
+      } catch (_) {
+        document.documentElement.dataset.bsTheme = 'light';
+      }
+    </script>
+    <style>
+      html[data-bs-theme="dark"], html[data-bs-theme="dark"] body { background-color: #171b20; color: #dee2e6; }
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
     <link rel="shortcut icon" type="image/png" href="{% static 'hzsi-favicon.ico'%}"}/>
   </head>

@@ -1963,6 +1963,10 @@
     "defaultMessage": "Actions",
     "description": "tableuserkeys-actions"
   },
+  "jo/XhS": {
+    "defaultMessage": "Dark mode",
+    "description": "theme-dark-mode"
+  },
   "jorbR8": {
     "defaultMessage": "Enter email addresses of foreign collaborators you wish to invite to project or upload from file",
     "description": "users-table-general-cardtitle-3"

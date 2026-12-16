@@ -1963,6 +1963,10 @@
     "defaultMessage": "Radnje",
     "description": "tableuserkeys-actions"
   },
+  "jo/XhS": {
+    "defaultMessage": "Tamni način",
+    "description": "theme-dark-mode"
+  },
   "jorbR8": {
     "defaultMessage": "Upišite email adrese stranih suradnika koje želite pozvati na projekt ili učitajte datoteku",
     "description": "users-table-general-cardtitle-3"

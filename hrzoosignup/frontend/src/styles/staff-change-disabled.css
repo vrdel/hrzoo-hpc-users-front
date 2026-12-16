@@ -1,20 +1,20 @@
 input:disabled, textarea:disabled {
-  color: #202020;
+  color: var(--bs-body-color);
 }
 
 #scientificDomain-disabled * {
-  color: #202020;
+  color: var(--bs-body-color);
 }
 
 .staff-change-editing {
-  background-color: #fff0f0;
+  background-color: var(--hzsi-editing-bg);
 }
 
 .staff-change-editing .table {
-  --bs-table-bg: #fff0f0;
+  --bs-table-bg: var(--hzsi-editing-bg);
 }
 
 .staff-change-editing .react-date-picker:not(.react-date-picker--disabled),
 .staff-change-editing .react-date-picker:not(.react-date-picker--disabled) .react-date-picker__wrapper {
-  background-color: #fff;
+  background-color: var(--bs-body-bg);
 }

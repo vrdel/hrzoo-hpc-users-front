@@ -20,6 +20,7 @@ import { LanguageButtonNav } from 'Components/LocaleButton';
 import { FormattedMessage } from 'react-intl';
 import SrceLogoHead from 'Assets/srce-logo-head.svg';
 import SrceLogoHeadEn from 'Assets/srce-logo-head-en.svg';
+import ThemeSwitch from 'Components/ThemeSwitch';
 import { useIntl } from 'react-intl'
 
 
@@ -63,7 +64,10 @@ const Navigation = () => {
           }
         </span>
       </Nav>
-      <Nav className="flex-row">
+      <Nav className="flex-row align-items-center ms-auto">
+        <Nav.Item className="d-flex align-items-center mx-3">
+          <ThemeSwitch />
+        </Nav.Item>
         <Nav.Item className="d-flex align-items-center">
           <LanguageButtonNav locale={locale} setLocale={setLocale} />
         </Nav.Item>

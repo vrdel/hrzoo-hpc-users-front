@@ -1,9 +1,9 @@
 #hzsi-nav {
-  background-color: white;
+  background-color: var(--bs-body-bg);
 }
 
 #hzsi-navlinks {
-  background-color: white;
+  background-color: var(--bs-body-bg);
 }
 
 #hzsi-navlinks-dropdown {
@@ -11,7 +11,7 @@
 }
 
 #hzsi-navlinks-dropdown:hover {
-  background-color: #e8e9ea;
+  background-color: var(--bs-tertiary-bg);
   text-decoration: none;
 }
 
