@@ -35,6 +35,10 @@
     "defaultMessage": "Broj ne može biti manji od 1",
     "description": "schema-less-1"
   },
+  "/0fCdZ": {
+    "defaultMessage": "Broj datoteka",
+    "description": "accounting-storage-nfiles"
+  },
   "/0m2o1": {
     "defaultMessage": "Radnje",
     "description": "myreq-list-actions"
@@ -70,6 +74,10 @@
   "/uuN9L": {
     "defaultMessage": "Strani suradnik",
     "description": "users-table-general-collaborator-foreign"
+  },
+  "/xJny+": {
+    "defaultMessage": "Razdoblje prikaza",
+    "description": "accounting-period-label"
   },
   "097q+e": {
     "defaultMessage": "Stanje projekta:",
@@ -118,6 +126,10 @@
   "1MRvzG": {
     "defaultMessage": "Molimo obratite se na",
     "description": "saml2-not-allowed-alertmulti-2"
+  },
+  "1P7wKz": {
+    "defaultMessage": "mjesečno",
+    "description": "accounting-title-monthly"
   },
   "1YGy6A": {
     "defaultMessage": "Vrsta:",
@@ -247,6 +259,10 @@
     "defaultMessage": "Korisnička oznaka kopirana u međuspremnik",
     "description": "popover-username-copy-ok"
   },
+  "4Au5xD": {
+    "defaultMessage": "Kumulativno",
+    "description": "myaccounting-cumulative-button"
+  },
   "4CJjmv": {
     "defaultMessage": "Prezime",
     "description": "userinfo-croris-lastname"
@@ -374,6 +390,10 @@
   "7W7skx": {
     "defaultMessage": "Naziv:",
     "description": "projectextend-projectname"
+  },
+  "7bXS7I": {
+    "defaultMessage": "Zauzeće pohrane (GB)",
+    "description": "accounting-storage-gb"
   },
   "7baQax": {
     "defaultMessage": "suradnik",
@@ -759,6 +779,10 @@
     "defaultMessage": "Obrada korisničkog zahtjeva",
     "description": "manreq-change-modaltitle"
   },
+  "F5zhY7": {
+    "defaultMessage": "kumulativno mjesečno",
+    "description": "accounting-title-cumulative-monthly"
+  },
   "FPhsMI": {
     "defaultMessage": "Odobren:",
     "description": "memberships-project-approved"
@@ -866,6 +890,10 @@
   "HJxPuz": {
     "defaultMessage": "Korisnička oznaka kopirana u međuspremnik",
     "description": "usersins-clipboard-ok"
+  },
+  "HMOB7b": {
+    "defaultMessage": "tjedno",
+    "description": "accounting-title-weekly"
   },
   "HUczW1": {
     "defaultMessage": "Psihologija",
@@ -1211,6 +1239,10 @@
     "defaultMessage": "CroRIS poveznica",
     "description": "userinfo-croris-url"
   },
+  "QHcUEW": {
+    "defaultMessage": "kumulativno tjedno",
+    "description": "accounting-title-cumulative-weekly"
+  },
   "QL5paw": {
     "defaultMessage": "Nema podataka za korisnika u sustavu CroRIS",
     "description": "userinfo-croris-nouserdata"
@@ -1282,6 +1314,10 @@
   "RsRJka": {
     "defaultMessage": "Stanje",
     "description": "project-list-state"
+  },
+  "RzoshA": {
+    "defaultMessage": "Tjedno",
+    "description": "accounting-period-weekly"
   },
   "S4cYVl": {
     "defaultMessage": "Odobren",
@@ -1715,6 +1751,10 @@
     "defaultMessage": "Sveučilišni računski centar (Srce)",
     "description": "footer-srce"
   },
+  "e77BY8": {
+    "defaultMessage": "Tjedni prikaz",
+    "description": "accounting-weekly-display"
+  },
   "e7gwGo": {
     "defaultMessage": "Digitalni otisak ključa",
     "description": "publickeys-list-fingerprint"
@@ -1887,10 +1927,6 @@
     "defaultMessage": "Radnje",
     "description": "publickeys-list-actions"
   },
-  "ifjojK": {
-    "defaultMessage": "Kumulativni prikaz",
-    "description": "myaccounting-cumulative-button"
-  },
   "izNmIO": {
     "defaultMessage": "Projekt nije aktivan pa nije moguće dodati suradnike",
     "description": "userstable-general-toast-invite-fail-2"
@@ -2010,6 +2046,10 @@
   "md/SoN": {
     "defaultMessage": "Izrada{br}rada",
     "description": "project-type-thesis"
+  },
+  "mlgVMF": {
+    "defaultMessage": "Mjesečno",
+    "description": "accounting-period-monthly"
   },
   "moaMHd": {
     "defaultMessage": "Email korisnika kopiran u međuspremnik",

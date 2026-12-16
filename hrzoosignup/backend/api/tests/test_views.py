@@ -128,6 +128,61 @@ class ResourceUsageAPITests(TestCase):
 
         self.factory = APIRequestFactory()
 
+    def test_post_project_storage_assigns_project_leader(self):
+        response = self.client.post(
+            "/api/v1/accounting/records?resource=supek",
+            HTTP_AUTHORIZATION=f"Api-Key {self.token}",
+            content_type="application/json",
+            data={"usage": [
+                {"project": "project-1", "end_time": 1791237599,
+                 "storage_project_mb": 144, "storage_project_nfiles": 253},
+                {"project": "project-1", "user": None, "end_time": 1791323999,
+                 "storage_project_mb": 0, "storage_project_nfiles": 0},
+            ]},
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        records = list(models.ResourceUsage.objects.filter(
+            accounting_record__storage_project_mb__isnull=False
+        ).order_by("pk"))
+        self.assertEqual(len(records), 2)
+        for record, values in zip(records, ((144, 253), (0, 0))):
+            self.assertEqual(record.project_id, self.project1.pk)
+            self.assertEqual(record.user_id, self.user1.pk)
+            self.assertEqual(record.accounting_record, {
+                "storage_project_mb": values[0], "storage_project_nfiles": values[1],
+            })
+
+    def test_post_project_storage_requires_project(self):
+        before = models.ResourceUsage.objects.count()
+        response = self.client.post(
+            "/api/v1/accounting/records?resource=supek",
+            HTTP_AUTHORIZATION=f"Api-Key {self.token}",
+            content_type="application/json",
+            data={"usage": [{"end_time": 1791237599, "storage_project_mb": 0}]},
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("project", response.data["status"]["message"])
+        self.assertEqual(models.ResourceUsage.objects.count(), before)
+
+    def test_post_project_storage_requires_unique_leader(self):
+        role = models.Role.objects.get(name="lead")
+        for leaders in ([], [self.user1, self.user2]):
+            with self.subTest(leaders=len(leaders)):
+                models.UserProject.objects.filter(project=self.project1, role=role).delete()
+                for user in leaders:
+                    models.UserProject.objects.create(user=user, project=self.project1, role=role)
+                before = models.ResourceUsage.objects.count()
+                response = self.client.post(
+                    "/api/v1/accounting/records?resource=supek",
+                    HTTP_AUTHORIZATION=f"Api-Key {self.token}",
+                    content_type="application/json",
+                    data={"usage": [{"project": "project-1", "end_time": 1791237599,
+                                      "storage_project_mb": 144, "storage_project_nfiles": 253}]},
+                )
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn("exactly one leader", response.data["status"]["message"])
+                self.assertEqual(models.ResourceUsage.objects.count(), before)
+
     def test_post_data(self):
         self.assertEqual(len(models.ResourceUsage.objects.all()), 13)
         with self.settings(CHUNK_SIZE=2):

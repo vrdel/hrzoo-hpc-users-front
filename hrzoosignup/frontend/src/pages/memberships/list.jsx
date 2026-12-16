@@ -13,7 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchNrProjects } from 'Api/projects';
 import { addInvite, fetchMyInvites, delInvite } from 'Api/invite';
 import { removeUserFromProject, addUserToInternalProject } from 'Api/usersprojects';
-import { TypeString, TypeColor } from 'Config/map-projecttypes';
+import { ProjectTypeLabel, TypeColor } from 'Config/map-projecttypes';
 import ModalAreYouSure from 'Components/ModalAreYouSure';
 import { convertToEuropean } from 'Utils/dates';
 import { AuthContext } from 'Components/AuthContextProvider';
@@ -128,7 +128,7 @@ const BriefProjectInfo = ({project}) => {
         </Form.Label>
         <br/>
         <span className={`badge fw-normal position-relative ${TypeColor(project.project_type.name)}`} >
-          { TypeString(project.project_type.name) }
+          <ProjectTypeLabel type={project.project_type.name} />
           {
             _.findIndex(project.croris_finance, (fin) => fin.name?.toLowerCase().includes('euro')) > -1 &&
             <span className="position-absolute fw-normal top-100 start-100 translate-middle badge rounded-pill bg-danger">

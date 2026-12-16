@@ -35,6 +35,10 @@
     "defaultMessage": "Number cannot be less than 1",
     "description": "schema-less-1"
   },
+  "/0fCdZ": {
+    "defaultMessage": "Number of files",
+    "description": "accounting-storage-nfiles"
+  },
   "/0m2o1": {
     "defaultMessage": "Actions",
     "description": "myreq-list-actions"
@@ -70,6 +74,10 @@
   "/uuN9L": {
     "defaultMessage": "Foreign Collaborator",
     "description": "users-table-general-collaborator-foreign"
+  },
+  "/xJny+": {
+    "defaultMessage": "Display interval",
+    "description": "accounting-period-label"
   },
   "097q+e": {
     "defaultMessage": "Project state:",
@@ -118,6 +126,10 @@
   "1MRvzG": {
     "defaultMessage": "Please contact us at",
     "description": "saml2-not-allowed-alertmulti-2"
+  },
+  "1P7wKz": {
+    "defaultMessage": "monthly",
+    "description": "accounting-title-monthly"
   },
   "1YGy6A": {
     "defaultMessage": "Type:",
@@ -247,6 +259,10 @@
     "defaultMessage": "AAI identifier copied to clipboard",
     "description": "popover-username-copy-ok"
   },
+  "4Au5xD": {
+    "defaultMessage": "Cumulative",
+    "description": "myaccounting-cumulative-button"
+  },
   "4CJjmv": {
     "defaultMessage": "Last name",
     "description": "userinfo-croris-lastname"
@@ -374,6 +390,10 @@
   "7W7skx": {
     "defaultMessage": "Project name:",
     "description": "projectextend-projectname"
+  },
+  "7bXS7I": {
+    "defaultMessage": "Storage used (GB)",
+    "description": "accounting-storage-gb"
   },
   "7baQax": {
     "defaultMessage": "collaborator",
@@ -759,6 +779,10 @@
     "defaultMessage": "Processing user request",
     "description": "manreq-change-modaltitle"
   },
+  "F5zhY7": {
+    "defaultMessage": "cumulative monthly",
+    "description": "accounting-title-cumulative-monthly"
+  },
   "FPhsMI": {
     "defaultMessage": "Approved:",
     "description": "memberships-project-approved"
@@ -866,6 +890,10 @@
   "HJxPuz": {
     "defaultMessage": "User's identifier copied to clipboard",
     "description": "usersins-clipboard-ok"
+  },
+  "HMOB7b": {
+    "defaultMessage": "weekly",
+    "description": "accounting-title-weekly"
   },
   "HUczW1": {
     "defaultMessage": "Psychology",
@@ -1211,6 +1239,10 @@
     "defaultMessage": "CroRIS link",
     "description": "userinfo-croris-url"
   },
+  "QHcUEW": {
+    "defaultMessage": "cumulative weekly",
+    "description": "accounting-title-cumulative-weekly"
+  },
   "QL5paw": {
     "defaultMessage": "There is no data for user in CroRIS system",
     "description": "userinfo-croris-nouserdata"
@@ -1282,6 +1314,10 @@
   "RsRJka": {
     "defaultMessage": "State",
     "description": "project-list-state"
+  },
+  "RzoshA": {
+    "defaultMessage": "Weekly",
+    "description": "accounting-period-weekly"
   },
   "S4cYVl": {
     "defaultMessage": "Approved",
@@ -1715,6 +1751,10 @@
     "defaultMessage": "University Computing Centre",
     "description": "footer-srce"
   },
+  "e77BY8": {
+    "defaultMessage": "Weekly display",
+    "description": "accounting-weekly-display"
+  },
   "e7gwGo": {
     "defaultMessage": "Key fingerprint",
     "description": "publickeys-list-fingerprint"
@@ -1887,10 +1927,6 @@
     "defaultMessage": "Actions",
     "description": "publickeys-list-actions"
   },
-  "ifjojK": {
-    "defaultMessage": "Cumulative display",
-    "description": "myaccounting-cumulative-button"
-  },
   "izNmIO": {
     "defaultMessage": "Project is not active, so it is not possible to add collaborators",
     "description": "userstable-general-toast-invite-fail-2"
@@ -2010,6 +2046,10 @@
   "md/SoN": {
     "defaultMessage": "Thesis project",
     "description": "project-type-thesis"
+  },
+  "mlgVMF": {
+    "defaultMessage": "Monthly",
+    "description": "accounting-period-monthly"
   },
   "moaMHd": {
     "defaultMessage": "User's email copied to clipboard",

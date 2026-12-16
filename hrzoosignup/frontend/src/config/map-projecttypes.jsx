@@ -2,7 +2,7 @@ import React from 'react';
 import { useIntl } from 'react-intl'
 
 
-export function TypeString(type_name) {
+export function ProjectTypeLabel({ type }) {
   const intl = useIntl();
 
   let type2string = {
@@ -34,7 +34,7 @@ export function TypeString(type_name) {
     }, {br: <br/>}),
   }
 
-  return type2string[type_name]
+  return type2string[type]
 }
 
 

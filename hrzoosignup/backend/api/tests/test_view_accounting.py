@@ -159,6 +159,18 @@ def extra_usage_for_leader():
 
 
 class ResourceUsageTests(TestCase):
+    def monthly_data(self, data):
+        result = {}
+        for resource, usage in data.items():
+            if resource == "projects_mapping":
+                result[resource] = usage
+            else:
+                self.assertIn("weekly", usage)
+                self.assertIn("weekly_cumulative", usage)
+                result[resource] = {key: value for key, value in usage.items()
+                                    if key not in ("weekly", "weekly_cumulative")}
+        return result
+
     def setUp(self):
         create_mock_db()
         self.view = views.ResourceUsage.as_view()
@@ -176,7 +188,7 @@ class ResourceUsageTests(TestCase):
         force_authenticate(request, user=self.user)
         response = self.view(request)
         self.assertEqual(
-            response.data, {
+            self.monthly_data(response.data), {
                 "supek": {
                     "cumulative": {
                         "cpuh": [
@@ -337,7 +349,7 @@ class ResourceUsageTests(TestCase):
         force_authenticate(request, user=user)
         response = self.view(request)
         self.assertEqual(
-            response.data, {
+            self.monthly_data(response.data), {
                 "jupyter": {
                     "cumulative": {
                         "cpuh": [
@@ -390,6 +402,13 @@ class ResourceUsageTests(TestCase):
         )
 
 
+def monthly_only(data):
+    if not isinstance(data, dict):
+        return data
+    return {key: monthly_only(value) for key, value in data.items()
+            if key not in ("weekly", "weekly_cumulative")}
+
+
 class ProjectUsagePerUserTests(TestCase):
     def setUp(self):
         create_mock_db()
@@ -411,7 +430,7 @@ class ProjectUsagePerUserTests(TestCase):
         response = self.view(request)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(
-            response.data, {
+            monthly_only(response.data), {
                 "status": {
                     "code": status.HTTP_401_UNAUTHORIZED,
                     "message": "Only project leaders are allowed this view"
@@ -428,7 +447,7 @@ class ProjectUsagePerUserTests(TestCase):
         force_authenticate(request, user=self.user1)
         response = self.view(request)
         self.assertEqual(
-            response.data, {
+            monthly_only(response.data), {
                 "project-1": {
                     "supek": {
                         "cumulative": {
@@ -719,7 +738,7 @@ class ProjectUsageTests(TestCase):
         response = self.view(request)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(
-            response.data, {
+            monthly_only(response.data), {
                 "status": {
                     "code": status.HTTP_401_UNAUTHORIZED,
                     "message": "Only project leaders are allowed this view"
@@ -736,7 +755,7 @@ class ProjectUsageTests(TestCase):
         force_authenticate(request, user=self.user1)
         response = self.view(request)
         self.assertEqual(
-            response.data, {
+            monthly_only(response.data), {
                 "supek": {
                     "cumulative": {
                         "cpuh": [

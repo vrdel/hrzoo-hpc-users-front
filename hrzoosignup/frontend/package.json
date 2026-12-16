@@ -6,9 +6,11 @@
     "build-devel": "webpack --config webpack.config.js --progress --colors --mode development",
     "build-prod": "webpack --config webpack.config.js --progress --colors --mode production",
     "watch": "webpack --config webpack.config.js --watch --mode development",
-    "test": "jest --ci --reporters=default --reporters=jest-junit --coverage --coverageDirectory coverage",
+    "test": "jest --ci --coverage",
     "extract": "formatjs extract",
-    "compile": "formatjs compile"
+    "compile": "formatjs compile",
+    "lint:hooks": "eslint src --ext .js,.jsx --no-eslintrc --config .eslintrc.hooks.cjs",
+    "test:browser": "node test/browser-smoke.cjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.6.0",
@@ -25,18 +27,19 @@
     "js-cookie": "^3.0.5",
     "lodash": "^4.17.21",
     "polyfill": "^0.1.0",
-    "react": "^18.3.1",
+    "react": "19.3.1",
     "react-bootstrap": "^2.10.10",
     "react-date-picker": "^12.1.0",
-    "react-dom": "^18.2.0",
-    "react-helmet-async": "^2.0.5",
+    "react-dom": "19.3.1",
     "react-hook-form": "^7.90.0",
     "react-intl": "8.0.*",
     "react-router": "^7.13.1",
     "react-select": "^5.10.2",
     "react-toastify": "^11.1.0",
     "recharts": "^3.10.1",
-    "yup": "^1.7.1"
+    "yup": "^1.7.1",
+    "@babel/runtime": "^7.29.10",
+    "react-is": "19.3.1"
   },
   "devDependencies": {
     "@babel/eslint-parser": "^7.29.9",
@@ -54,7 +57,7 @@
     "babel-plugin-formatjs": "^10.5.41",
     "css-loader": "^7.1.5",
     "eslint-plugin-react": "^7.37.5",
-    "eslint-plugin-react-hooks": "^4.6.2",
+    "eslint-plugin-react-hooks": "7.1.1",
     "postcss": "^8.5.6",
     "postcss-loader": "^7.3.4",
     "sass": "1.77.6",
@@ -64,6 +67,19 @@
     "webpack": "^5.111.1",
     "webpack-bundle-tracker": "^3.2.4",
     "webpack-cli": "^6.0.1",
-    "webpack-dev-server": "^5.2.6"
+    "webpack-dev-server": "^5.2.6",
+    "@babel/core": "^7.29.7",
+    "eslint": "8.57.1",
+    "jest": "30.5.2",
+    "babel-jest": "30.5.2",
+    "jest-environment-jsdom": "30.5.2",
+    "jest-junit": "17.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/user-event": "14.6.8",
+    "@testing-library/jest-dom": "7.0.1"
+  },
+  "engines": {
+    "node": ">=24 <25 || >=26 <27"
   }
 }

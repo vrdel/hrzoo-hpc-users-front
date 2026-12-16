@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect } from 'react';
 import {
   Button,
   Badge,
@@ -95,8 +95,11 @@ export const ProjectExtend = ({isOpen, toggle, project}) => {
     }
   })
 
+  useEffect(() => {
+    if (project?.name) setValue('projectName', project.name)
+  }, [project?.name, setValue])
+
   if (project) {
-    setValue('projectName', project.name)
     return (
       <Modal show={isOpen} onHide={toggle} centered={true} size="lg">
         <Form onSubmit={handleSubmit(onSubmit)}>

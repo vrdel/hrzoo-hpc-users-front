@@ -19,7 +19,7 @@ import { PageTitle } from "Components/PageTitle";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSearch, faCopy } from "@fortawesome/free-solid-svg-icons";
 import { CustomReactSelect } from "Components/CustomReactSelect";
-import { TypeColor, TypeString } from "Config/map-projecttypes";
+import { TypeColor, ProjectTypeLabel } from "Config/map-projecttypes";
 import { extractCollaborators, extractLeaderName } from "Utils/users_help";
 import { StateIcons, StateProjectString } from "Config/map-states";
 import { useNavigate, Link } from "react-router";
@@ -417,7 +417,7 @@ const ProjectsListForm = ({ data, pageTitle }) => {
                       </td>
                       <td className="align-middle text-center">
                         <span className={ `badge fw-normal position-relative ${TypeColor(project.project_type.name)}` }>
-                          { TypeString(project.project_type.name) }
+                          <ProjectTypeLabel type={project.project_type.name} />
                           {
                             _.findIndex(project.croris_finance, (fin) => fin.name?.toLowerCase().includes('euro')) > -1 &&
                             <span className="position-absolute fw-normal top-100 start-100 translate-middle badge rounded-pill bg-danger">

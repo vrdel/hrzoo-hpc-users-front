@@ -194,6 +194,10 @@ class UsageSerializer(serializers.Serializer):
     ngpus = serializers.CharField(required=False, allow_blank=True)
     jupyter_cpu_h = serializers.FloatField(required=False)
     jupyter_gpu_h = serializers.FloatField(required=False)
+    storage_user_nfiles = serializers.IntegerField(required=False, min_value=0)
+    storage_user_mb = serializers.IntegerField(required=False, min_value=0)
+    storage_project_nfiles = serializers.IntegerField(required=False, min_value=0)
+    storage_project_mb = serializers.IntegerField(required=False, min_value=0)
     instance_id = serializers.CharField(required=False, allow_blank=True)
     flavor = serializers.CharField(required=False, allow_blank=True)
     vcpus = serializers.CharField(required=False, allow_blank=True)
@@ -201,6 +205,14 @@ class UsageSerializer(serializers.Serializer):
     ended_at = serializers.CharField(
         required=False, allow_blank=True, allow_null=True
     )
+
+    def validate(self, attrs):
+        if any(field in attrs for field in ("storage_project_mb", "storage_project_nfiles")) \
+                and not attrs.get("project"):
+            raise serializers.ValidationError({
+                "project": "This field is required for project storage records."
+            })
+        return attrs
 
 
 class ResourceUsageSerializer(serializers.Serializer):

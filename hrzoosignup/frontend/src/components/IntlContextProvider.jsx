@@ -24,14 +24,12 @@ export const IntlContextProvider = ( {children} ) => {
   const [locale, setLocale] = useState(defaultLocale)
   const [loadedMsgs, setLoadedMsgs] = useState(undefined)
 
-  function loadMsgs(locale) {
-    return import(`../compiled-lang/${locale}.json`).then(
-      (messages) => setLoadedMsgs(messages)
-    )
-  }
-
   useEffect(() => {
-    loadMsgs(locale)
+    let active = true
+    import(`../compiled-lang/${locale}.json`).then(messages => {
+      if (active) setLoadedMsgs({ locale, messages: messages.default || messages })
+    })
+    return () => { active = false }
   }, [locale])
 
   if (locale && loadedMsgs) {
@@ -39,8 +37,8 @@ export const IntlContextProvider = ( {children} ) => {
       <IntlContext.Provider value={{locale, setLocale}}>
         <IntlProvider
           defaultLocale={defaultLocale}
-          locale={locale}
-          messages={loadedMsgs}
+          locale={loadedMsgs.locale}
+          messages={loadedMsgs.messages}
         >
           {children}
         </IntlProvider>

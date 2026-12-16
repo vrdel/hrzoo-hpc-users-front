@@ -1,4 +1,6 @@
 import React, { useContext } from 'react'
+import ReferrerTracker from 'Components/ReferrerTracker'
+import ProjectLeaderRoute from 'Components/ProjectLeaderRoute'
 import {
   Routes, Route, BrowserRouter
 } from 'react-router';
@@ -41,24 +43,6 @@ import UserChange from 'Pages/users/change';
 import { ProjectsList } from 'Pages/projects/list';
 
 
-function getAndSetReferrer() {
-  let referrer = localStorage.getItem('referrer');
-  let stackUrls = undefined;
-
-  if (referrer)
-    stackUrls = JSON.parse(referrer);
-  else
-    stackUrls = new Array();
-
-  // track only last 3 urls
-  if (stackUrls.length === 3) {
-    stackUrls = new Array();
-    stackUrls.push(window.location.pathname);
-  }
-  else if (stackUrls.indexOf(window.location.pathname) === -1)
-    stackUrls.push(window.location.pathname);
-  localStorage.setItem('referrer', JSON.stringify(stackUrls));
-}
 
 
 const ProtectedRoute = ({sessionData, children}) => {
@@ -79,7 +63,6 @@ const BaseRoutes = () => {
   })
 
 
-  getAndSetReferrer();
 
   if (sessionStatus == 'success' && sessionData) {
     return (
@@ -88,6 +71,7 @@ const BaseRoutes = () => {
           v7_startTransition: true,
         }}
       >
+        <ReferrerTracker />
         <Routes>
           <Route path="ui" element={
             <Root /> }
@@ -217,8 +201,16 @@ const BaseRoutes = () => {
               {
                 sessionData.config.enable_accounting &&
                   <>
-                    <Route path="project-accounting" element={ <ProjectAccounting /> } />
-                    <Route path="project-users-accounting" element={ <ProjectUsersAccounting /> } />
+                    <Route path="project-accounting" element={
+                      <ProjectLeaderRoute sessionData={sessionData}>
+                        <ProjectAccounting />
+                      </ProjectLeaderRoute>
+                    } />
+                    <Route path="project-users-accounting" element={
+                      <ProjectLeaderRoute sessionData={sessionData}>
+                        <ProjectUsersAccounting />
+                      </ProjectLeaderRoute>
+                    } />
                     <Route path="my-accounting" element={ <MyAccounting /> } />
                   </>
               }

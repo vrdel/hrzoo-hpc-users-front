@@ -32,14 +32,20 @@ export const AuthContextProvider = ( {children} ) => {
     const defaultRedirect = session.userdetails.is_staff
       || session.userdetails.is_superuser
       ? defaultAuthnRedirectStaff
-        : enableAccounting
+        : session.config.enable_accounting
           ? session.userdetails.userproject_set.map(item => item.role.name).includes("lead") ?
             defaultAuthnRedirectWithAccountingLead
             :
              defaultAuthnRedirectWithAccounting
               : defaultAuthnRedirect
 
-    let wantVisit = JSON.parse(localStorage.getItem('referrer'))
+    let wantVisit
+    try {
+      const stored = JSON.parse(localStorage.getItem('referrer'))
+      wantVisit = Array.isArray(stored) ? stored : []
+    } catch {
+      wantVisit = []
+    }
     if (wantVisit && wantVisit.length > 0) {
       // last - defaultUnAuthnRedirect or path user initially requested
       if (wantVisit.length >= 1)

@@ -29,7 +29,7 @@ logrotate rule handles rotation. Set `LogSQL = False` and restart to disable.
 ### Container environment
 
 Development environment is based on Docker containers and building procedure and helper scripts are provided in `docker/` folder. Environment is implemented as multi-container Docker application that is bootstrapped with `docker compose` utility. Application is built from two containers:
-* `web-hzsi` - container based on Rocky Linux 8 that will have preinstalled supervisord, Node.js 18, Python 3.9 and virtual environment
+* `web-hzsi` - container based on Rocky Linux 8 that will have preinstalled supervisord, Node.js 24 LTS, Python 3.12 and virtual environment
 * `db-hzsi` - PostgreSQL 15 container pulled from Docker hub `postgres:15`
 
 `web-hzsi` needs to be manually built so once code from Github repository is cloned, one should be pointed to `docker/` folder, edit the `compose.env` to tweak the settings (mainly IMAGE and PSQLDATA) and run:
@@ -81,3 +81,15 @@ make devel-webpack-server-hmr
 ```
 
 Development web application is now served at: http://localhost:8001
+
+
+### Frontend verification
+
+Use Node 24 LTS (`nvm use` in `hrzoosignup/frontend`), then run `npm ci`,
+`npm test -- --runInBand`, and `npm run lint:hooks`. DOM tests run under
+React StrictMode; coverage and JUnit output are written to `coverage/`.
+
+After `npm run build-prod`, `npm run test:browser` launches an isolated headless
+Chrome session and checks the production application with synthetic API data.
+Set `CHROME_BIN` if Chrome is not available as `google-chrome`. Perform live
+authentication and API acceptance checks against the deployment environment.
