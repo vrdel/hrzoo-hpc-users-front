@@ -942,6 +942,33 @@ files = [
 django = ">=3.2"
 
 [[package]]
+name = "django-lsp"
+version = "0.6.2"
+description = "Static Django ORM completions and repeated-query diagnostics"
+optional = false
+python-versions = ">=3.9"
+groups = ["devel"]
+files = [
+    {file = "django_lsp-0.6.2-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:0881a36c17155a4374ecb25f6391b28b7bf1b2d488da156b2601e381819b3c8a"},
+    {file = "django_lsp-0.6.2-py3-none-macosx_11_0_arm64.whl", hash = "sha256:eef53fe60d16fa426d7760664089501c4ffa294f123877ad9c5266463667566d"},
+    {file = "django_lsp-0.6.2-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:72acaeeac87173b3c6373cc7d1c10dece1072db325309cefe744b40c08c9e94d"},
+    {file = "django_lsp-0.6.2-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:d544f81825013735829fd29ab0864eae43fc9b56c3a529c675fcd54afee0957c"},
+    {file = "django_lsp-0.6.2-py3-none-win_amd64.whl", hash = "sha256:a7752b982339607f712f4fbf07a76615423b102cd38750ab6e138d77929306b4"},
+]
+
+[[package]]
+name = "django-types"
+version = "0.25.0"
+description = "Type stubs for Django"
+optional = false
+python-versions = ">=3.10"
+groups = ["devel"]
+files = [
+    {file = "django_types-0.25.0-py3-none-any.whl", hash = "sha256:d29e6e8c5e56e2a0708f7dea17707c59c465132e080e94e0ddd80a3f0ed09912"},
+    {file = "django_types-0.25.0.tar.gz", hash = "sha256:903de19214f34e2cfa206ef65e3e33b930bb96d5cd12b7fed1ec9760939749d1"},
+]
+
+[[package]]
 name = "django-webpack-loader"
 version = "3.2.4"
 description = "Transparently use webpack with django"
@@ -3682,4 +3709,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.12"
-content-hash = "8f9869f23585dddbdd0fd5e8f2c272c810e7245f059c588fe0112cc71b958411"
+content-hash = "9940228ce73a719c2ed604f63c4eb9bcc1f422cb443680b81be77f96dfe75cb8"
