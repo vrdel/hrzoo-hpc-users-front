@@ -38,6 +38,12 @@ import { usePageTitle } from 'Hooks/pagetitle';
 
 const colors = ["#12436D", "#28A197", "#801650", "#F46A25", "#3D3D3D", "#A285D1", '#e8827a', '#b04c46','#d71635', '#510707', '#7e191e',  '#df7f1b', '#e8827a', '#b04c46','#d71635', '#510707', '#7e191e',  '#df7f1b','#fcaf26', '#b4bbc0', '#929597', '#606365']
 
+const chartTooltipProps = {
+  contentStyle: { backgroundColor: 'var(--bs-body-bg)', color: 'var(--bs-body-color)', borderColor: 'var(--bs-border-color)' },
+  labelStyle: { color: 'var(--bs-body-color)' },
+  cursor: { fill: 'var(--hzsi-chart-cursor)' }
+}
+
 const cumulativeDisplay = <FormattedMessage
   description="myaccounting-cumulative-button"
   defaultMessage="Kumulativno"
@@ -163,11 +169,9 @@ const Navigation = () => {
 
 
 const getColor = (entity, listEntities) => {
-  if (entity == "total_project_usage")
-    return colors[listEntities.length]
-
-  else
-    return colors[listEntities.indexOf(entity)]
+  const index = entity === "total_project_usage" ? listEntities.length : listEntities.indexOf(entity)
+  const colorIndex = Math.max(0, index) % colors.length
+  return `var(--hzsi-chart-${colorIndex + 1}, ${colors[colorIndex]})`
 }
 
 
@@ -213,10 +217,10 @@ const UsageBarChart = ({ data, entities, listEntities, stackId, timeKey = "month
             bottom: 5
           }}
         >
-          <CartesianGrid strokeDasharray="3 3" />
-          <Tooltip />
-          <XAxis dataKey={ timeKey } />
-          <YAxis padding={{ top: 10 }} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--hzsi-chart-grid)" />
+          <Tooltip {...chartTooltipProps} />
+          <XAxis tick={{ fill: "var(--hzsi-chart-label)" }} stroke="var(--hzsi-chart-grid)" dataKey={ timeKey } />
+          <YAxis tick={{ fill: "var(--hzsi-chart-label)" }} stroke="var(--hzsi-chart-grid)" padding={{ top: 10 }} />
           {
             entities.map((item, index) =>
               (index === entities.length - 1) ?
@@ -227,7 +231,7 @@ const UsageBarChart = ({ data, entities, listEntities, stackId, timeKey = "month
                   label={timeKey === "week" ? false : {
                     position: "top",
                     fontSize: 11,
-                    fill: "#666"
+                    fill: "var(--hzsi-chart-label)"
                   }}
                   fill={ getColor(item, listEntities) }
                 />
@@ -328,19 +332,19 @@ const StorageGraphs = ({ storage, selectedYear, useDefaultTimeRange, weekly = fa
                   )) }
                   margin={{ top: 10, right: 30, left: 30, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey={ weekly ? "week" : "month" } minTickGap={ 30 } />
-                  <YAxis
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--hzsi-chart-grid)" />
+                  <XAxis tick={{ fill: "var(--hzsi-chart-label)" }} stroke="var(--hzsi-chart-grid)" dataKey={ weekly ? "week" : "month" } minTickGap={ 30 } />
+                  <YAxis tick={{ fill: "var(--hzsi-chart-label)" }} stroke="var(--hzsi-chart-grid)"
                     domain={ [0, "auto"] }
                     padding={{ top: 10 }}
                     tickFormatter={ value => intl.formatNumber(value, { notation: "compact" }) }
                   />
-                  <Tooltip formatter={ value => unit ? `${formatValue(value, unit)} ${unit}` : formatValue(value, unit) } />
+                  <Tooltip {...chartTooltipProps} formatter={ value => unit ? `${formatValue(value, unit)} ${unit}` : formatValue(value, unit) } />
                   <Bar
                     dataKey={ field }
                     name={ label }
                     fill="#B54A5A"
-                    label={weekly ? false : { position: "top", fontSize: 11, fill: "#666", formatter: value => formatValue(value, unit) }}
+                    label={weekly ? false : { position: "top", fontSize: 11, fill: "var(--hzsi-chart-label)", formatter: value => formatValue(value, unit) }}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -397,7 +401,7 @@ const SelectYearButton = ({ years, isOpenYear, setIsOpenYear, selectedYear, setS
                 setIsOpenYear(!isOpenYear)
               }}
               style={{
-                backgroundColor: year == selectedYear ? "#e8e9ea" : "white"
+                backgroundColor: year == selectedYear ? "var(--bs-tertiary-bg)" : "var(--bs-body-bg)"
               }}
             >
               { year }
@@ -412,7 +416,7 @@ const SelectYearButton = ({ years, isOpenYear, setIsOpenYear, selectedYear, setS
             setIsOpenYear(!isOpenYear)
           }}
           style={{
-            backgroundColor: useDefaultTimeRange ? "#e8e9ea" : "white"
+            backgroundColor: useDefaultTimeRange ? "var(--bs-tertiary-bg)" : "var(--bs-body-bg)"
           }}
         >
           <FormattedMessage
@@ -428,7 +432,7 @@ const SelectYearButton = ({ years, isOpenYear, setIsOpenYear, selectedYear, setS
             setIsOpenYear(!isOpenYear)
           }}
           style={{
-            backgroundColor: !selectedYear && !useDefaultTimeRange ? "#e8e9ea" : "white"
+            backgroundColor: !selectedYear && !useDefaultTimeRange ? "var(--bs-tertiary-bg)" : "var(--bs-body-bg)"
           }}
         >
           <FormattedMessage
@@ -867,7 +871,7 @@ export const ProjectUsersAccounting = () => {
                   setSubsetUsers([])
                 }}
                 style={{
-                  backgroundColor: proj == selectedProject ? "#e8e9ea" : "white"
+                  backgroundColor: proj == selectedProject ? "var(--bs-tertiary-bg)" : "var(--bs-body-bg)"
                 }}
               >
                 <OverlayTrigger

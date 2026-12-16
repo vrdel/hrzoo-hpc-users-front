@@ -3,6 +3,9 @@
   color-scheme: light;
   --hzsi-page-bg: #ecf0f5;
   --hzsi-editing-bg: #fff0f0;
+  --hzsi-chart-label: #666;
+  --hzsi-chart-grid: #ccc;
+  --hzsi-chart-cursor: #e8e9ea;
   --hzsi-select-chip-bg: #e6e6e6;
 }
 
@@ -10,7 +13,25 @@
   color-scheme: dark;
   --hzsi-page-bg: #171b20;
   --hzsi-editing-bg: #39282d;
+  --hzsi-chart-label: #c9d1da;
+  --hzsi-chart-grid: #49515a;
+  --hzsi-chart-cursor: #343c46;
   --hzsi-select-chip-bg: #414a55;
+  --hzsi-chart-1: #68a7db;
+  --hzsi-chart-2: #48c4b8;
+  --hzsi-chart-3: #ce76aa;
+  --hzsi-chart-4: #fa975f;
+  --hzsi-chart-5: #c4cbd2;
+  --hzsi-chart-6: #b7a0e3;
+  --hzsi-chart-8: #d6756e;
+  --hzsi-chart-9: #ed647b;
+  --hzsi-chart-10: #e0a0a0;
+  --hzsi-chart-11: #d17979;
+  --hzsi-chart-14: #d6756e;
+  --hzsi-chart-15: #ed647b;
+  --hzsi-chart-16: #e0a0a0;
+  --hzsi-chart-17: #d17979;
+  --hzsi-chart-22: #a4abb3;
 }
 
 /* Older screens use fixed Bootstrap light utilities. Keep their surfaces and
