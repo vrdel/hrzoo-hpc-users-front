@@ -395,7 +395,7 @@ const MyRequestsList = () => {
                   ))
                 }
                 <tr key="4">
-                  <td colSpan="7" className="table-light border-0 text-muted text-center p-3 fs-3">
+                  <td colSpan="7" className="bg-body-tertiary border-0 text-muted text-center p-3 fs-3">
                     <FormattedMessage
                       defaultMessage="Nemate podnesenih zahtjeva"
                       description="myreq-list-noreqs"

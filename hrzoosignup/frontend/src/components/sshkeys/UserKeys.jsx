@@ -137,7 +137,7 @@ export const TableUserKeys = ({sshKeys, statusSshKeys}) => {
             {
               sshKeys && sshKeys.length === 0 &&
                 <tr key="4">
-                  <td colSpan="4" className="table-light border-0 text-muted text-center p-3 fs-5">
+                  <td colSpan="4" className="bg-body-tertiary border-0 text-muted text-center p-3 fs-5">
                     <FormattedMessage
                       defaultMessage="Korisnik nema javnih ključeva dodanih"
                       description="tableuserkeys-empty"
@@ -148,7 +148,7 @@ export const TableUserKeys = ({sshKeys, statusSshKeys}) => {
             {
               statusSshKeys === 'pending' &&
                 <tr key="4">
-                  <td colSpan="4" className="table-light border-0 text-muted text-center p-3 fs-5">
+                  <td colSpan="4" className="bg-body-tertiary border-0 text-muted text-center p-3 fs-5">
                     <Spinner
                       animation="border"
                       style={{

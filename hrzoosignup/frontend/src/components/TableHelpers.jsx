@@ -320,7 +320,7 @@ export const EmptyTable = ({ colspan, msg }) => (
       ))
     }
     <tr key="4">
-      <td colSpan={colspan} className="table-light border-0 text-muted text-center p-3 fs-3">
+      <td colSpan={colspan} className="bg-body-tertiary border-0 text-muted text-center p-3 fs-3">
         { msg }
       </td>
     </tr>
