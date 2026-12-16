@@ -46,8 +46,8 @@ services:
   db-hzsi:
     env_file:
       - compose.env
-    container_name: hzsi-postgres15
-    image: postgres:15
+    container_name: hzsi-postgres16
+    image: postgres:16
     volumes:
       - $PSQLDATA:/var/lib/postgresql/data
     networks:

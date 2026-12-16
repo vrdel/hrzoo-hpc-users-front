@@ -1,4 +1,4 @@
 #hzsi-footer {
-  background-color: #ffffff;
+  background-color: var(--bs-body-bg);
   max-height: 112px;
 }

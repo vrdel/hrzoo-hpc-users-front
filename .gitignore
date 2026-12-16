@@ -26,6 +26,7 @@ docker/pysitepkg*
 hrzoosignup/frontend/dist
 hrzoosignup/frontend/dist-ssr
 hrzoosignup/frontend/*.local
+.python-version
 
 # npm cache
 .npm
@@ -41,6 +42,7 @@ hrzoosignup/frontend/*.local
 *.whl
 tags
 docker_kz/
+.vim
 
 # Frontend test output
 hrzoosignup/frontend/coverage/

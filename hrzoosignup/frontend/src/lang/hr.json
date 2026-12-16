@@ -287,6 +287,10 @@
     "defaultMessage": "Nijedan projekt ne zadovoljava pretragu",
     "description": "project-list-emptytable-noresults"
   },
+  "4uMUA1": {
+    "defaultMessage": "Svijetli način",
+    "description": "theme-light-mode"
+  },
   "4wuDbg": {
     "defaultMessage": "voditelj",
     "description": "userinfo-croris-badgelead"
@@ -1962,6 +1966,10 @@
   "jgOdjw": {
     "defaultMessage": "Radnje",
     "description": "tableuserkeys-actions"
+  },
+  "jo/XhS": {
+    "defaultMessage": "Tamni način",
+    "description": "theme-dark-mode"
   },
   "jorbR8": {
     "defaultMessage": "Upišite email adrese stranih suradnika koje želite pozvati na projekt ili učitajte datoteku",

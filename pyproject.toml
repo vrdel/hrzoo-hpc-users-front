@@ -31,6 +31,8 @@ mock = "*"
 coverage = "*"
 unittest-xml-reporting = "*"
 pytz = "^2026.6"
+django-lsp = "*"
+django-types = "*"
 
 [build-system]
 requires = ["setuptools>=77.0.3"]

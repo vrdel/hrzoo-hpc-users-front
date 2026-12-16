@@ -1,3 +1,4 @@
+import SrceLogo from 'Components/SrceLogo';
 import React, { useEffect, useContext } from 'react';
 import {
   Col,
@@ -15,8 +16,6 @@ import { useNavigate } from 'react-router';
 import { IntlContext } from 'Components/IntlContextProvider';
 import { LanguageButtonLogin } from 'Components/LocaleButton';
 import { FormattedMessage } from 'react-intl';
-import SrceLogoHead from 'Assets/srce-logo-head.svg';
-import SrceLogoHeadEn from 'Assets/srce-logo-head-en.svg';
 import { useIntl } from 'react-intl'
 import 'Styles/login-official.css';
 
@@ -58,12 +57,12 @@ const LoginOfficial = ({sessionData=undefined}) => {
                 locale === 'hr' ?
                   <a href={intl.formatMessage({ defaultMessage: "https://www.srce.unizg.hr/napredno-racunanje", description: 'navigation-brand-link' })}
                     target="_blank" rel="noopener noreferrer">
-                    <img src={SrceLogoHead} id="srcelogohr" alt="SRCE Logo HR" style={{ width: 400, height: "auto" }} />
+                    <SrceLogo locale={locale} style={{ width: 400, height: "auto" }} />
                   </a>
                 :
                   <a href={intl.formatMessage({ defaultMessage: "https://www.srce.unizg.hr/napredno-racunanje", description: 'navigation-brand-link' })}
                     target="_blank" rel="noopener noreferrer">
-                    <img src={SrceLogoHeadEn} id="srcelogoen" alt="SRCE Logo EN" style={{ width: 410, height: "auto" }} />
+                    <SrceLogo locale={locale} style={{ width: 410, height: "auto" }} />
                   </a>
               }
             </Card.Header>

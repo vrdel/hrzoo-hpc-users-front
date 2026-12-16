@@ -1,5 +1,5 @@
 #hzsi-contentwrap {
-  background-color: white;
+  background-color: var(--bs-body-bg);
   margin-left: 1px;
   margin-right: 1px;
   min-height: 500px;

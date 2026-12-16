@@ -11,14 +11,14 @@
   background-size: cover; /* Resize the background image to cover the entire container */
 }
 .bodyreact {
-  background-color: #ecf0f5;
+  background-color: var(--hzsi-page-bg);
 }
 .login-first-row {
   margin-top: 10%;
 }
 #hzsi-loginheader {
-  background-color: white;
+  background-color: var(--bs-body-bg);
 }
 #hzsi-loginfooter {
-  background-color: white;
+  background-color: var(--bs-body-bg);
 }

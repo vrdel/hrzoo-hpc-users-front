@@ -14,6 +14,7 @@ import { AuthContext } from 'Components/AuthContextProvider';
 import { defaultUnAuthnRedirect} from 'Config/default-redirect';
 import { useQuery } from '@tanstack/react-query';
 import { IntlContext } from 'Components/IntlContextProvider';
+import { ThemeContext } from 'Components/ThemeContextProvider';
 
 export const ModalContext = React.createContext();
 
@@ -33,6 +34,7 @@ const BasePage = ({sessionData=undefined}) => {
     setEnableAccounting, setBackendConfig } = useContext(AuthContext)
   const navigate = useNavigate()
   const { locale, setLocale } = useContext(IntlContext)
+  const { theme } = useContext(ThemeContext)
 
   const {status, data: croRisData, error, failureReason, isFetching} = useQuery({
       queryKey: ['croris-info'],
@@ -101,7 +103,7 @@ const BasePage = ({sessionData=undefined}) => {
           title={modalTitle}
           msg={modalMsg}
           onYes={onYesCallback} />
-        <ToastContainer/>
+        <ToastContainer theme={theme}/>
         <Row>
           <Col>
             <ModalContext.Provider

@@ -287,6 +287,10 @@
     "defaultMessage": "No project meet the search criteria",
     "description": "project-list-emptytable-noresults"
   },
+  "4uMUA1": {
+    "defaultMessage": "Light mode",
+    "description": "theme-light-mode"
+  },
   "4wuDbg": {
     "defaultMessage": "manager",
     "description": "userinfo-croris-badgelead"
@@ -1962,6 +1966,10 @@
   "jgOdjw": {
     "defaultMessage": "Actions",
     "description": "tableuserkeys-actions"
+  },
+  "jo/XhS": {
+    "defaultMessage": "Dark mode",
+    "description": "theme-dark-mode"
   },
   "jorbR8": {
     "defaultMessage": "Enter email addresses of foreign collaborators you wish to invite to project or upload from file",
