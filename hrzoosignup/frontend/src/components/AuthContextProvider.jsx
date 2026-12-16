@@ -50,7 +50,7 @@ export const AuthContextProvider = ( {children} ) => {
       // last - defaultUnAuthnRedirect or path user initially requested
       if (wantVisit.length >= 1)
         wantVisit = wantVisit[wantVisit.length - 1]
-      if (wantVisit !== defaultUnAuthnRedirect)
+      if (wantVisit !== defaultUnAuthnRedirect && wantVisit !== '/ui/login-priv')
         navigate(wantVisit)
       else
         navigate(defaultRedirect)
