@@ -156,6 +156,19 @@ class Command(BaseCommand):
                         project.institute = holder[0]['name']
                         any_changed = True
                         project.save()
+
+                if len(holder) == 1:
+                    userproj = UserProject.objects.filter(project_id=project.id).filter(role__name='lead')
+                    userlead_institution = userproj[0].user.person_institution
+                    if project.institute != userlead_institution:
+                        self.stdout.write(self.style.NOTICE(f"Changing research project {project.identifier} institute of holder: {userlead_institution}"))
+                        if options.get('cron', None):
+                            logger.info(f"Changing research project {project.identifier} institute of holder: {userlead_institution}")
+                        if options.get('confirm_yes', None):
+                            project.institute = userlead_institution
+                            any_changed = True
+                            project.save()
+
                 if len(holder) > 1:
                     userproj = UserProject.objects.filter(project_id=project.id).filter(role__name='lead')
                     userlead_institution = userproj[0].user.person_institution
@@ -167,6 +180,7 @@ class Command(BaseCommand):
                             project.institute = userlead_institution
                             any_changed = True
                             project.save()
+
         for project in projects_other:
             userproj = UserProject.objects.filter(project_id=project.id).filter(role__name='lead')
             userlead_institution = userproj[0].user.person_institution
