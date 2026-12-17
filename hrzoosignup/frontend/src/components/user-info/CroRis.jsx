@@ -199,7 +199,7 @@ const TableCrorisProjects = ({leadData, associateData, changeView=false}) => {
                 ))
               }
               <tr key="4">
-                <td colSpan="5" className="table-light border-0 text-muted text-center p-3 fs-3">
+                <td colSpan="5" className="bg-body-tertiary border-0 text-muted text-center p-3 fs-3">
                   {
                     changeView ?
                       intl.formatMessage({

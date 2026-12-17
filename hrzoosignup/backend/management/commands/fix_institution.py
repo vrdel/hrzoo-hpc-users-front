@@ -148,15 +148,6 @@ class Command(BaseCommand):
                         project.save()
             else:
                 holder = [hold for hold in project.croris_institute if hold['class'].lower() == 'nositelj'.lower()]
-                if len(holder) == 1 and project.institute != holder[0]['name']:
-                    self.stdout.write(self.style.NOTICE(f"Changing research project {project.identifier} institute of holder: {holder[0]['name']}"))
-                    if options.get('cron', None):
-                        logger.info(f"Changing research project {project.identifier} institute of holder: {holder[0]['name']}")
-                    if options.get('confirm_yes', None):
-                        project.institute = holder[0]['name']
-                        any_changed = True
-                        project.save()
-
                 if len(holder) == 1:
                     userproj = UserProject.objects.filter(project_id=project.id).filter(role__name='lead')
                     userlead_institution = userproj[0].user.person_institution

@@ -374,7 +374,7 @@ const PublicKeys = () => {
                     ))
                   }
                   <tr key="4">
-                    <td colSpan="4" className="table-light border-0 text-muted text-center p-3 fs-3">
+                    <td colSpan="4" className="bg-body-tertiary border-0 text-muted text-center p-3 fs-3">
                       <FormattedMessage
                         defaultMessage="Nemate javnih ključeva dodanih"
                         description="publickeys-list-nokeys"

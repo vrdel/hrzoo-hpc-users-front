@@ -83,6 +83,17 @@ make devel-webpack-server-hmr
 Development web application is now served at: http://localhost:8001
 
 
+### Accessibility widget
+
+The Sienna accessibility widget is bundled locally from
+`hrzoosignup/frontend/src/vendor/sienna-pristupacnost-v2.js`. Its floating button
+is available at the bottom right on login and authenticated pages. The React
+adapter follows the application's Croatian/English language selection and
+reapplies font preferences when page content changes. Settings are saved in the
+`asw` cookie for one year; resetting the widget keeps the application's selected
+light/dark mode. The supplied optional dyslexia-font feature loads OpenDyslexic3
+from `website-widgets.pages.dev` when enabled.
+
 ### Frontend verification
 
 Use Node 24 LTS (`nvm use` in `hrzoosignup/frontend`), then run `npm ci`,
@@ -96,7 +107,7 @@ authentication and API acceptance checks against the deployment environment.
 
 ### Playwright with Django
 
-Install the Python/Node dependencies and Chromium once, then run the five smoke tests:
+Install the Python/Node dependencies and Chromium once, then run the browser tests:
 
 ```bash
 ./scripts/test-e2e.sh --install
@@ -131,7 +142,8 @@ Failure screenshots, video, and traces are saved under
 `hrzoosignup/frontend/test-results/`; the HTML report is under
 `hrzoosignup/frontend/playwright-report/`. GitHub Actions uploads both directories.
 The suite covers private login/CSRF, unauthenticated redirects, personal
-information, staff request management, and selecting/editing a new-request form.
+information, staff request management, selecting/editing a new-request form,
+theme switching, and accessibility widget settings, language and keyboard controls.
 
 
 ### Storage accounting graphs
