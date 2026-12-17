@@ -1,0 +1,46 @@
+.asw-container .asw-menu-btn:focus-visible,
+.asw-container [role="button"]:focus-visible,
+.asw-container .asw-btn:focus-visible {
+  outline: 3px solid var(--bs-primary);
+  outline-offset: 3px;
+}
+
+.asw-container .asw-menu-content {
+  max-height: calc(100% - 112px);
+  overflow: auto;
+}
+
+[data-bs-theme="dark"] .asw-menu,
+[data-bs-theme="dark"] .asw-menu .asw-btn,
+[data-bs-theme="dark"] .asw-menu .asw-adjust-font,
+[data-bs-theme="dark"] .asw-menu .asw-footer {
+  background: var(--bs-body-bg);
+  border-color: var(--bs-border-color);
+}
+
+[data-bs-theme="dark"] .asw-menu * {
+  color: var(--bs-body-color) !important;
+}
+
+[data-bs-theme="dark"] .asw-menu .asw-select {
+  background: var(--bs-body-bg) !important;
+  border-color: var(--bs-border-color) !important;
+}
+
+[data-bs-theme="dark"] .asw-menu .asw-menu-header {
+  border-color: var(--bs-border-color);
+}
+
+[data-bs-theme="dark"] .asw-menu .asw-btn.asw-selected,
+[data-bs-theme="dark"] .asw-menu .asw-adjust-font div[role="button"] {
+  background: #0048ff;
+}
+
+[data-bs-theme="dark"] .asw-menu .asw-btn.asw-selected *,
+[data-bs-theme="dark"] .asw-menu .asw-adjust-font div[role="button"] * {
+  color: white !important;
+}
+
+[data-bs-theme="dark"] .asw-menu .asw-footer a {
+  color: var(--bs-link-color) !important;
+}

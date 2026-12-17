@@ -83,6 +83,17 @@ make devel-webpack-server-hmr
 Development web application is now served at: http://localhost:8001
 
 
+### Accessibility widget
+
+The Sienna accessibility widget is bundled locally from
+`hrzoosignup/frontend/src/vendor/sienna-pristupacnost-v2.js`. Its floating button
+is available at the bottom right on login and authenticated pages. The React
+adapter follows the application's Croatian/English language selection and
+reapplies font preferences when page content changes. Settings are saved in the
+`asw` cookie for one year; resetting the widget keeps the application's selected
+light/dark mode. The supplied optional dyslexia-font feature loads OpenDyslexic3
+from `website-widgets.pages.dev` when enabled.
+
 ### Frontend verification
 
 Use Node 24 LTS (`nvm use` in `hrzoosignup/frontend`), then run `npm ci`,

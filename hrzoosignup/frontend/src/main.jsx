@@ -8,6 +8,7 @@ import { IntlContextProvider } from 'Components/IntlContextProvider';
 import 'Styles/bootstrap-custom.scss'
 import 'Styles/theme.css'
 import { ThemeContextProvider, initializeTheme } from 'Components/ThemeContextProvider';
+import AccessibilityWidget from 'Components/AccessibilityWidget';
 
 const queryClient = new QueryClient()
 initializeTheme()
@@ -17,6 +18,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ThemeContextProvider>
       <IntlContextProvider>
+        <AccessibilityWidget />
         <QueryClientProvider client={queryClient}>
           <ReactQueryDevtools initialIsOpen={false} />
           <BaseRoutes />
