@@ -107,7 +107,7 @@ authentication and API acceptance checks against the deployment environment.
 
 ### Playwright with Django
 
-Install the Python/Node dependencies and Chromium once, then run the five smoke tests:
+Install the Python/Node dependencies and Chromium once, then run the browser tests:
 
 ```bash
 ./scripts/test-e2e.sh --install
@@ -142,7 +142,8 @@ Failure screenshots, video, and traces are saved under
 `hrzoosignup/frontend/test-results/`; the HTML report is under
 `hrzoosignup/frontend/playwright-report/`. GitHub Actions uploads both directories.
 The suite covers private login/CSRF, unauthenticated redirects, personal
-information, staff request management, and selecting/editing a new-request form.
+information, staff request management, selecting/editing a new-request form,
+theme switching, and accessibility widget settings, language and keyboard controls.
 
 
 ### Storage accounting graphs
