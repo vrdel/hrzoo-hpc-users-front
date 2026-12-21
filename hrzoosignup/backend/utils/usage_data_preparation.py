@@ -30,10 +30,9 @@ def _calculate_processor_hour(data, key):
             else:
                 start_time = int(data["start_time"])
 
-            if data["ended_at"] and not math.isnan(int(data["ended_at"])) and (
-                    int(data["ended_at"]) <= int(data["end_time"])
-            ):
-                end_time = int(data["ended_at"])
+            ended_at = data["ended_at"]
+            if pd.notna(ended_at) and int(ended_at) <= int(data["end_time"]):
+                end_time = int(ended_at)
 
             else:
                 end_time = int(data["end_time"])
