@@ -3,7 +3,7 @@ package-mode = false
 
 [tool.poetry.dependencies]
 python = "^3.12"
-Django = "5.*"
+Django = ">=5.2.20,<6"
 Unidecode = "*"
 aiohttp = "*"
 dj-rest-auth= "5.*"
@@ -20,7 +20,6 @@ psycopg2-binary = "*"
 pymemcache = "*"
 python-dateutil = "*"
 rich = "*"
-safety = "*"
 
 [tool.poetry.group.devel]
 optional = true

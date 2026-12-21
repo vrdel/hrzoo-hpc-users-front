@@ -56,6 +56,20 @@ sudo mkdir -p /opt/hrzoo-signup/var/log
 ```
 So commands are run in the context of container. `Makefile` targets will be introduced shortly after to simplify this step.
 
+#### Python dependency audit
+
+`safety.sh` uses OSV-Scanner from `PATH` or from
+`~/.local/bin/osv-scanner` to scan `poetry.lock`. If neither is available, it
+downloads the current release with `wget` and installs it at that user-local path.
+To refresh a copy installed by the helper, remove that copy and rerun the script.
+The helper returns the scanner's exit code and requires no image rebuild.
+
+```bash
+docker exec -u user hzsi-web bash /home/user/safety.sh
+```
+
+To run it locally with `wget`, use `./docker/safety.sh .` from the repository root.
+
 Save the changes of virtual enviroment in container:
 ```
 docker commit hzsi-web <registry>/hrzoo-web
