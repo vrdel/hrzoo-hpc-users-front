@@ -4,7 +4,7 @@ import tempfile
 import time
 from argparse import ArgumentTypeError
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import django
@@ -67,7 +67,44 @@ def _fixture_records(stream):
         raise CommandError('Unexpected data after the JSON fixture array')
 
 
-def _bulk_insert_from_file(tmp_path):
+@contextmanager
+def _memory_ceiling(mib):
+    if mib is None:
+        yield
+        return
+
+    try:
+        import resource
+        limit_type = resource.RLIMIT_AS
+    except (ImportError, AttributeError) as exc:
+        raise CommandError('--max-memory-mib requires operating system support for RLIMIT_AS') from exc
+
+    previous_soft, hard = resource.getrlimit(limit_type)
+    limit = mib * 1024**2
+    for existing in (previous_soft, hard):
+        if existing != resource.RLIM_INFINITY:
+            limit = min(limit, existing)
+
+    # RLIMIT_AS limits new allocations. Reject a ceiling below existing mappings on Linux.
+    try:
+        pages = int(Path('/proc/self/statm').read_text().split()[0])
+    except FileNotFoundError:
+        pass
+    else:
+        if pages * os.sysconf('SC_PAGE_SIZE') >= limit:
+            raise CommandError('The memory ceiling is below the loader’s existing address space')
+
+    try:
+        resource.setrlimit(limit_type, (limit, hard))
+    except (ValueError, OSError, OverflowError) as exc:
+        raise CommandError(f'Could not set the memory ceiling: {exc}') from exc
+    try:
+        yield
+    finally:
+        resource.setrlimit(limit_type, (previous_soft, hard))
+
+
+def _bulk_insert_from_file(tmp_path, batch_size=BATCH_SIZE):
     """Stream ResourceUsage rows from a JSON Lines file in bounded batches."""
     if not apps.ready:
         os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'hrzoosignup.settings')
@@ -89,12 +126,12 @@ def _bulk_insert_from_file(tmp_path):
                 end_time=fields.get('end_time'),
                 accounting_record=fields.get('accounting_record'),
             ))
-            if len(batch) == BATCH_SIZE:
-                ResourceUsage.objects.bulk_create(batch, batch_size=BATCH_SIZE, ignore_conflicts=True)
+            if len(batch) == batch_size:
+                ResourceUsage.objects.bulk_create(batch, batch_size=batch_size, ignore_conflicts=True)
                 total += len(batch)
                 batch.clear()
     if batch:
-        ResourceUsage.objects.bulk_create(batch, batch_size=BATCH_SIZE, ignore_conflicts=True)
+        ResourceUsage.objects.bulk_create(batch, batch_size=batch_size, ignore_conflicts=True)
         total += len(batch)
     return total
 
@@ -118,17 +155,27 @@ class Command(BaseCommand):
                             help='Parallel ResourceUsage workers (default: 4)')
         parser.add_argument('--only-resource-usage', action='store_true',
                             help='Load only ResourceUsage records; referenced users and projects must already exist')
+        parser.add_argument('--max-memory-mib', type=_positive_int,
+                            help='Limit loader address space in MiB and use one process. Excludes the database server.')
 
     def handle(self, *args, **options):
+        memory_mib = options['max_memory_mib']
         started = time.monotonic()
         self.stdout.write(f'Loading fixture: {options["fixture"]}')
-        with tempfile.TemporaryDirectory(prefix='fastload_') as directory:
-            self._load(Path(directory), options)
+        if memory_mib is not None:
+            self.stdout.write(f'Memory ceiling: {memory_mib} MiB of address space, using one process')
+        try:
+            with tempfile.TemporaryDirectory(prefix='fastload_') as directory, _memory_ceiling(memory_mib):
+                self._load(Path(directory), options)
+        except MemoryError as exc:
+            raise CommandError('The loader ran out of memory. Earlier inserts may already be committed.') from exc
         self.stdout.write(self.style.SUCCESS(f'Done in {time.monotonic() - started:.1f}s'))
 
     def _load(self, directory, options):
-        workers = options['workers']
+        capped = options['max_memory_mib'] is not None
+        workers = 1 if capped else options['workers']
         only_usage = options['only_resource_usage']
+        batch_size = min(BATCH_SIZE, 500) if capped else BATCH_SIZE
         paths = [directory / f'usage_{index}.jsonl' for index in range(workers)]
         other_path = directory / 'other.jsonl'
         usage_count = other_count = 0
@@ -157,7 +204,7 @@ class Command(BaseCommand):
             return
 
         if workers == 1:
-            processed = _bulk_insert_from_file(paths[0])
+            processed = _bulk_insert_from_file(paths[0], batch_size=batch_size)
         else:
             connections.close_all()
             with ProcessPoolExecutor(max_workers=workers) as executor:

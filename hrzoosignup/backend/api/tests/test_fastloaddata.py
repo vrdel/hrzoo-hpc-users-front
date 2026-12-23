@@ -12,7 +12,7 @@ from backend.management.commands import fastloaddata
 
 
 class FastLoadDataTests(SimpleTestCase):
-    def run_import(self, records, only_resource_usage=False):
+    def run_import(self, records, only_resource_usage=False, memory_mib=None):
         imported_usage = []
         imported_other = []
         chunk_paths = []
@@ -41,14 +41,18 @@ class FastLoadDataTests(SimpleTestCase):
             arguments = [str(fixture), '--workers', '2']
             if only_resource_usage:
                 arguments.append('--only-resource-usage')
+            if memory_mib is not None:
+                arguments.extend(['--max-memory-mib', str(memory_mib)])
             options = vars(command.create_parser('hzsi-manage', 'fastloaddata').parse_args(arguments))
             with patch.object(fastloaddata, 'call_command', side_effect=load_other) as loaddata, \
                     patch.object(fastloaddata, 'ProcessPoolExecutor') as pool, \
                     patch.object(fastloaddata, '_bulk_insert_from_file', side_effect=load_usage), \
+                    patch.object(fastloaddata, '_memory_ceiling') as ceiling, \
                     patch('django.db.connections.close_all'), \
                     patch.object(command, '_reset_sequence') as reset:
                 pool.return_value.__enter__.return_value.submit.side_effect = submit
                 command.handle(**options)
+                ceiling.assert_called_once_with(memory_mib)
 
         for path in chunk_paths:
             self.assertFalse(Path(path).exists())
@@ -93,6 +97,14 @@ class FastLoadDataTests(SimpleTestCase):
         loaddata.assert_not_called()
         pool.assert_not_called()
         reset.assert_not_called()
+
+    def test_memory_ceiling_uses_one_process(self):
+        records = self.fixture()
+        usage, other, _, pool, reset, _ = self.run_import(records, memory_mib=1024)
+        self.assertEqual(usage, records[2:])
+        self.assertEqual(other, records[:2])
+        pool.assert_not_called()
+        reset.assert_called_once_with()
 
     def test_fixture_records_can_cross_read_boundaries(self):
         records = self.fixture()
