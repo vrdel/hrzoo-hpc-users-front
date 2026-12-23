@@ -5,6 +5,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 
 from backend.management.commands import fastloaddata
@@ -18,18 +19,21 @@ class FastLoadDataTests(SimpleTestCase):
         output = StringIO()
         command = fastloaddata.Command(stdout=output)
 
+        def load_usage(path, **options):
+            chunk_paths.append(path)
+            chunk = [json.loads(line) for line in Path(path).read_text().splitlines()]
+            imported_usage.extend(chunk)
+            return len(chunk)
+
         def submit(worker, path):
             self.assertIs(worker, fastloaddata._bulk_insert_from_file)
-            chunk_paths.append(path)
-            chunk = json.loads(Path(path).read_text())
-            imported_usage.extend(chunk)
             result = Future()
-            result.set_result(len(chunk))
+            result.set_result(load_usage(path))
             return result
 
         def load_other(name, path, **options):
             self.assertEqual(name, 'loaddata')
-            imported_other.extend(json.loads(Path(path).read_text()))
+            imported_other.extend(json.loads(line) for line in Path(path).read_text().splitlines())
 
         with tempfile.TemporaryDirectory() as directory:
             fixture = Path(directory) / 'fixture.json'
@@ -40,7 +44,8 @@ class FastLoadDataTests(SimpleTestCase):
             options = vars(command.create_parser('hzsi-manage', 'fastloaddata').parse_args(arguments))
             with patch.object(fastloaddata, 'call_command', side_effect=load_other) as loaddata, \
                     patch.object(fastloaddata, 'ProcessPoolExecutor') as pool, \
-                    patch('django.db.connections.all', return_value=[]), \
+                    patch.object(fastloaddata, '_bulk_insert_from_file', side_effect=load_usage), \
+                    patch('django.db.connections.close_all'), \
                     patch.object(command, '_reset_sequence') as reset:
                 pool.return_value.__enter__.return_value.submit.side_effect = submit
                 command.handle(**options)
@@ -88,3 +93,13 @@ class FastLoadDataTests(SimpleTestCase):
         loaddata.assert_not_called()
         pool.assert_not_called()
         reset.assert_not_called()
+
+    def test_fixture_records_can_cross_read_boundaries(self):
+        records = self.fixture()
+        records[0]['fields']['username'] = 'Ž' * 100
+        with patch.object(fastloaddata, 'READ_SIZE', 11):
+            self.assertEqual(list(fastloaddata._fixture_records(StringIO(json.dumps(records)))), records)
+
+    def test_fixture_rejects_trailing_data(self):
+        with self.assertRaises(CommandError):
+            list(fastloaddata._fixture_records(StringIO('[{}] {}')))
