@@ -52,6 +52,10 @@ def _extended_dates_forbidden(request, project_type=None):
 cache_logger = logging.getLogger('backend.caching.' + __name__)
 
 
+def _project_error(code, message):
+    return Response({'status': {'code': code, 'message': message}}, status=code)
+
+
 class ProjectsGeneral(APIView):
     authentication_classes = (SessionAuthentication,)
     permission_classes = (IsAuthenticated,)
@@ -74,6 +78,11 @@ class ProjectsGeneral(APIView):
         request.data['date_submitted'] = timezone.now()
 
         type_obj = models.ProjectType.objects.get(name=request.data['project_type'])
+
+        if type_obj.name == 'research-croris' or request.data.get('croris_id') is not None:
+            return _project_error(
+                status.HTTP_400_BAD_REQUEST, 'Submit CroRIS projects through the research project form'
+            )
 
         if _extended_dates_forbidden(request, type_obj.name):
             return Response(
@@ -205,20 +214,14 @@ class ProjectsResearch(APIView):
 
     def post(self, request):
         try:
-            models.Project.objects.get(croris_id=request.data['croris_id'])
-            already_submitted = {
-                'status': {
-                    'code': status.HTTP_409_CONFLICT,
-                    'message': 'Research project already submitted'
-                }
-            }
-            return Response(already_submitted, status=status.HTTP_409_CONFLICT)
+            croris_id = int(str(request.data['croris_id']))
+            if croris_id <= 0:
+                raise ValueError
+        except (KeyError, ValueError):
+            return _project_error(status.HTTP_400_BAD_REQUEST, 'A valid CroRIS project ID is required')
 
-        except models.Project.DoesNotExist:
-            pass
-
-        # TODO: validate date data picked up from frontend with the CroRIS cached
-        # data
+        if models.Project.objects.filter(croris_id=croris_id).exists():
+            return _project_error(status.HTTP_409_CONFLICT, 'Research project already submitted')
 
         oib = request.user.person_oib
         if oib:
@@ -231,28 +234,50 @@ class ProjectsResearch(APIView):
                                    len(pickle.dumps(croris_data, protocol=pickle.HIGHEST_PROTOCOL)) / 1_000_000)
         else:
             croris_data = None
-        if croris_data:
-            lead_status = croris_data['person_info']['lead_status']
-            if not lead_status:
-                unauthz_response = {
-                    'status': {
-                        'code': status.HTTP_401_UNAUTHORIZED,
-                        'message': 'Not registered leader of any project in CroRIS'
-                    }
-                }
-                return Response(unauthz_response, status=status.HTTP_401_UNAUTHORIZED)
+        if not croris_data:
+            return _project_error(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                'CroRIS project data is unavailable. Reload the research project form and try again.',
+            )
 
-            lead_projects = list(map(lambda p: p['croris_id'], croris_data['projects_lead_info']))
-            if int(request.data['croris_id']) not in lead_projects:
-                unauthz_response = {
-                    'status': {
-                        'code': status.HTTP_401_UNAUTHORIZED,
-                        'message': 'You are not registered leader of this project in CroRIS'
-                    }
-                }
-                return Response(unauthz_response, status=status.HTTP_401_UNAUTHORIZED)
+        if not (croris_data.get('person_info') or {}).get('lead_status'):
+            return _project_error(
+                status.HTTP_401_UNAUTHORIZED, 'Not registered leader of any project in CroRIS'
+            )
 
-            project_leads = croris_data['projects_lead_info']
+        croris_project = None
+        for item in croris_data.get('projects_lead_info') or []:
+            if str(item.get('croris_id')) == str(croris_id):
+                croris_project = item
+                break
+
+        if croris_project is None:
+            return _project_error(
+                status.HTTP_401_UNAUTHORIZED, 'You are not registered leader of this project in CroRIS'
+            )
+
+        try:
+            start = datetime.datetime.strptime(croris_project['start'], '%d.%m.%Y').date()
+            end = datetime.datetime.strptime(croris_project['end'], '%d.%m.%Y').date()
+            if end < start:
+                raise ValueError
+        except (KeyError, TypeError, ValueError):
+            return _project_error(
+                status.HTTP_503_SERVICE_UNAVAILABLE, 'CroRIS did not provide a valid project date range'
+            )
+
+        dates = {
+            'croris_start': start.isoformat(),
+            'date_start': start.isoformat(),
+            'croris_end': end.isoformat(),
+            'date_end': end.isoformat(),
+        }
+        if any(request.data.get(field, value) != value for field, value in dates.items()):
+            return _project_error(
+                status.HTTP_400_BAD_REQUEST,
+                'Submitted project dates differ from CroRIS. Reload the research project form and try again.',
+            )
+        request.data.update(dates)
 
         state_obj = models.State.objects.get(name=request.data['state'])
         request.data['state'] = state_obj.pk
