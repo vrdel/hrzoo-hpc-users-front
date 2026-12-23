@@ -16,6 +16,7 @@ from django.db import connection, connections
 
 RESOURCE_USAGE_MODEL = 'backend.resourceusage'
 BATCH_SIZE = 5000
+CAPPED_BATCH_SIZE = 500
 READ_SIZE = 64 * 1024
 
 
@@ -77,7 +78,7 @@ def _memory_ceiling(mib):
         import resource
         limit_type = resource.RLIMIT_AS
     except (ImportError, AttributeError) as exc:
-        raise CommandError('--max-memory-mib requires operating system support for RLIMIT_AS') from exc
+        raise CommandError('The memory ceiling requires operating system support for RLIMIT_AS') from exc
 
     previous_soft, hard = resource.getrlimit(limit_type)
     limit = mib * 1024**2
@@ -92,7 +93,7 @@ def _memory_ceiling(mib):
         pass
     else:
         if pages * os.sysconf('SC_PAGE_SIZE') >= limit:
-            raise CommandError('The memory ceiling is below the loader’s existing address space')
+            raise CommandError('The memory ceiling is below the process’s existing address space')
 
     try:
         resource.setrlimit(limit_type, (limit, hard))
@@ -136,6 +137,11 @@ def _bulk_insert_from_file(tmp_path, batch_size=BATCH_SIZE):
     return total
 
 
+def _bulk_insert_with_ceiling(tmp_path, memory_mib):
+    with _memory_ceiling(memory_mib):
+        return _bulk_insert_from_file(tmp_path, batch_size=CAPPED_BATCH_SIZE)
+
+
 def _positive_int(value):
     try:
         number = int(value)
@@ -155,15 +161,24 @@ class Command(BaseCommand):
                             help='Parallel ResourceUsage workers (default: 4)')
         parser.add_argument('--only-resource-usage', action='store_true',
                             help='Load only ResourceUsage records; referenced users and projects must already exist')
-        parser.add_argument('--max-memory-mib', type=_positive_int,
+        memory = parser.add_mutually_exclusive_group()
+        memory.add_argument('--max-memory-mib', type=_positive_int,
                             help='Limit loader address space in MiB and use one process. Excludes the database server.')
+        memory.add_argument('--worker-max-memory-mib', type=_positive_int,
+                            help='Limit each ResourceUsage worker’s address space in MiB. '
+                                 'Excludes the parent loader and the database server.')
 
     def handle(self, *args, **options):
         memory_mib = options['max_memory_mib']
+        worker_memory_mib = options['worker_max_memory_mib']
+        if memory_mib is not None and worker_memory_mib is not None:
+            raise CommandError('Choose either --max-memory-mib or --worker-max-memory-mib')
         started = time.monotonic()
         self.stdout.write(f'Loading fixture: {options["fixture"]}')
         if memory_mib is not None:
             self.stdout.write(f'Memory ceiling: {memory_mib} MiB of address space, using one process')
+        elif worker_memory_mib is not None:
+            self.stdout.write(f'Worker memory ceiling: {worker_memory_mib} MiB of address space per worker')
         try:
             with tempfile.TemporaryDirectory(prefix='fastload_') as directory, _memory_ceiling(memory_mib):
                 self._load(Path(directory), options)
@@ -173,9 +188,10 @@ class Command(BaseCommand):
 
     def _load(self, directory, options):
         capped = options['max_memory_mib'] is not None
+        worker_memory_mib = options['worker_max_memory_mib']
         workers = 1 if capped else options['workers']
         only_usage = options['only_resource_usage']
-        batch_size = min(BATCH_SIZE, 500) if capped else BATCH_SIZE
+        batch_size = CAPPED_BATCH_SIZE if capped else BATCH_SIZE
         paths = [directory / f'usage_{index}.jsonl' for index in range(workers)]
         other_path = directory / 'other.jsonl'
         usage_count = other_count = 0
@@ -203,12 +219,17 @@ class Command(BaseCommand):
         if not usage_count:
             return
 
-        if workers == 1:
+        if workers == 1 and worker_memory_mib is None:
             processed = _bulk_insert_from_file(paths[0], batch_size=batch_size)
         else:
             connections.close_all()
+            insert = _bulk_insert_from_file
+            insert_args = ()
+            if worker_memory_mib is not None:
+                insert = _bulk_insert_with_ceiling
+                insert_args = (worker_memory_mib,)
             with ProcessPoolExecutor(max_workers=workers) as executor:
-                futures = [executor.submit(_bulk_insert_from_file, path) for path in paths[:usage_count]]
+                futures = [executor.submit(insert, path, *insert_args) for path in paths[:usage_count]]
                 processed = 0
                 for future in as_completed(futures):
                     try:
