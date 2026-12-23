@@ -9,6 +9,7 @@ from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 
 from backend.management.commands import fastloaddata
+from backend.models import ResourceUsage
 
 
 class FastLoadDataTests(SimpleTestCase):
@@ -25,9 +26,9 @@ class FastLoadDataTests(SimpleTestCase):
             imported_usage.extend(chunk)
             return len(chunk)
 
-        def submit(worker, path, *args):
+        def submit(worker, path, **options):
             result = Future()
-            result.set_result(worker(path, *args))
+            result.set_result(worker(path, **options))
             return result
 
         def load_other(name, path, **options):
@@ -47,16 +48,15 @@ class FastLoadDataTests(SimpleTestCase):
             options = vars(command.create_parser('hzsi-manage', 'fastloaddata').parse_args(arguments))
             with patch.object(fastloaddata, 'call_command', side_effect=load_other) as loaddata, \
                     patch.object(fastloaddata, 'ProcessPoolExecutor') as pool, \
-                    patch.object(fastloaddata, '_bulk_insert_from_file', side_effect=load_usage), \
-                    patch.object(fastloaddata, '_memory_ceiling') as ceiling, \
+                    patch.object(fastloaddata, '_bulk_insert_from_file', side_effect=load_usage) as insert, \
                     patch('django.db.connections.close_all'), \
                     patch.object(command, '_reset_sequence') as reset:
                 pool.return_value.__enter__.return_value.submit.side_effect = submit
                 command.handle(**options)
-                expected_limits = [memory_mib]
-                if worker_memory_mib is not None:
-                    expected_limits.extend([worker_memory_mib] * len(chunk_paths))
-                self.assertEqual([call.args[0] for call in ceiling.call_args_list], expected_limits)
+                batch_mib = memory_mib if memory_mib is not None else worker_memory_mib
+                max_batch_bytes = batch_mib * 1024**2 if batch_mib is not None else None
+                for call in insert.call_args_list:
+                    self.assertEqual(call.kwargs, {'max_batch_bytes': max_batch_bytes})
 
         for path in chunk_paths:
             self.assertFalse(Path(path).exists())
@@ -118,13 +118,38 @@ class FastLoadDataTests(SimpleTestCase):
         pool.assert_called_once_with(max_workers=2)
         self.assertEqual(pool.return_value.__enter__.return_value.submit.call_count, 2)
         reset.assert_called_once_with()
-        self.assertIn('512 MiB of address space per worker', output)
+        self.assertIn('512 MiB of input per worker', output)
 
     def test_worker_memory_ceiling_with_one_worker_still_uses_a_child_process(self):
         records = self.fixture()
         usage, _, _, pool, _, _ = self.run_import(records, worker_memory_mib=512, workers=1)
         self.assertEqual(usage, records[2:])
         pool.assert_called_once_with(max_workers=1)
+
+    def test_usage_batches_measure_utf8_bytes_and_keep_record_order(self):
+        records = self.fixture()[2:]
+        records[0]['fields']['accounting_record']['label'] = 'Ž' * 40
+        lines = [json.dumps(record, ensure_ascii=False) + '\n' for record in records]
+        batches = []
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'usage.jsonl'
+            path.write_bytes(''.join(lines).encode('utf-8'))
+            with patch.object(ResourceUsage.objects, 'bulk_create',
+                              side_effect=lambda rows, **options: batches.append([row.pk for row in rows])):
+                byte_limit = len(''.join(lines).encode('utf-8')) - 1
+                self.assertEqual(fastloaddata._bulk_insert_from_file(path, max_batch_bytes=byte_limit), 2)
+
+        self.assertEqual(batches, [[3], [4]])
+
+    def test_usage_record_that_exceeds_batch_limit_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'usage.jsonl'
+            path.write_text(json.dumps(self.fixture()[2]) + '\n', encoding='utf-8')
+            with patch.object(ResourceUsage.objects, 'bulk_create') as insert:
+                with self.assertRaisesMessage(CommandError, 'A ResourceUsage record exceeds the 16-byte batch limit'):
+                    fastloaddata._bulk_insert_from_file(path, max_batch_bytes=16)
+                insert.assert_not_called()
 
     def test_fixture_records_can_cross_read_boundaries(self):
         records = self.fixture()

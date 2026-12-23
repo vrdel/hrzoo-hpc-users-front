@@ -1,10 +1,11 @@
 import json
 import os
+import sys
 import tempfile
 import time
 from argparse import ArgumentTypeError
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 from pathlib import Path
 
 import django
@@ -16,7 +17,7 @@ from django.db import connection, connections
 
 RESOURCE_USAGE_MODEL = 'backend.resourceusage'
 BATCH_SIZE = 5000
-CAPPED_BATCH_SIZE = 500
+MIB = 1024**2
 READ_SIZE = 64 * 1024
 
 
@@ -68,45 +69,8 @@ def _fixture_records(stream):
         raise CommandError('Unexpected data after the JSON fixture array')
 
 
-@contextmanager
-def _memory_ceiling(mib):
-    if mib is None:
-        yield
-        return
-
-    try:
-        import resource
-        limit_type = resource.RLIMIT_AS
-    except (ImportError, AttributeError) as exc:
-        raise CommandError('The memory ceiling requires operating system support for RLIMIT_AS') from exc
-
-    previous_soft, hard = resource.getrlimit(limit_type)
-    limit = mib * 1024**2
-    for existing in (previous_soft, hard):
-        if existing != resource.RLIM_INFINITY:
-            limit = min(limit, existing)
-
-    # RLIMIT_AS limits new allocations. Reject a ceiling below existing mappings on Linux.
-    try:
-        pages = int(Path('/proc/self/statm').read_text().split()[0])
-    except FileNotFoundError:
-        pass
-    else:
-        if pages * os.sysconf('SC_PAGE_SIZE') >= limit:
-            raise CommandError('The memory ceiling is below the process’s existing address space')
-
-    try:
-        resource.setrlimit(limit_type, (limit, hard))
-    except (ValueError, OSError, OverflowError) as exc:
-        raise CommandError(f'Could not set the memory ceiling: {exc}') from exc
-    try:
-        yield
-    finally:
-        resource.setrlimit(limit_type, (previous_soft, hard))
-
-
-def _bulk_insert_from_file(tmp_path, batch_size=BATCH_SIZE):
-    """Stream ResourceUsage rows from a JSON Lines file in bounded batches."""
+def _bulk_insert_from_file(tmp_path, *, max_batch_bytes=None):
+    """Batch usage rows by count and, optionally, by their UTF-8 input size."""
     if not apps.ready:
         os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'hrzoosignup.settings')
         django.setup()
@@ -115,8 +79,19 @@ def _bulk_insert_from_file(tmp_path, batch_size=BATCH_SIZE):
 
     total = 0
     batch = []
-    with open(tmp_path, encoding='utf-8') as stream:
-        for line in stream:
+    batch_bytes = 0
+    read_size = -1 if max_batch_bytes is None else min(max_batch_bytes + 1, sys.maxsize)
+    with open(tmp_path, 'rb') as stream:
+        for line in iter(lambda: stream.readline(read_size), b''):
+            line_size = len(line)
+            if max_batch_bytes is not None and line_size > max_batch_bytes:
+                raise CommandError(f'A ResourceUsage record exceeds the {max_batch_bytes}-byte batch limit')
+            exceeds_bytes = max_batch_bytes is not None and batch_bytes + line_size > max_batch_bytes
+            if len(batch) == BATCH_SIZE or exceeds_bytes:
+                ResourceUsage.objects.bulk_create(batch, batch_size=BATCH_SIZE, ignore_conflicts=True)
+                total += len(batch)
+                batch.clear()
+                batch_bytes = 0
             entry = json.loads(line)
             fields = entry['fields']
             batch.append(ResourceUsage(
@@ -127,19 +102,11 @@ def _bulk_insert_from_file(tmp_path, batch_size=BATCH_SIZE):
                 end_time=fields.get('end_time'),
                 accounting_record=fields.get('accounting_record'),
             ))
-            if len(batch) == batch_size:
-                ResourceUsage.objects.bulk_create(batch, batch_size=batch_size, ignore_conflicts=True)
-                total += len(batch)
-                batch.clear()
+            batch_bytes += line_size
     if batch:
-        ResourceUsage.objects.bulk_create(batch, batch_size=batch_size, ignore_conflicts=True)
+        ResourceUsage.objects.bulk_create(batch, batch_size=BATCH_SIZE, ignore_conflicts=True)
         total += len(batch)
     return total
-
-
-def _bulk_insert_with_ceiling(tmp_path, memory_mib):
-    with _memory_ceiling(memory_mib):
-        return _bulk_insert_from_file(tmp_path, batch_size=CAPPED_BATCH_SIZE)
 
 
 def _positive_int(value):
@@ -163,10 +130,9 @@ class Command(BaseCommand):
                             help='Load only ResourceUsage records; referenced users and projects must already exist')
         memory = parser.add_mutually_exclusive_group()
         memory.add_argument('--max-memory-mib', type=_positive_int,
-                            help='Limit loader address space in MiB and use one process. Excludes the database server.')
+                            help='Limit ResourceUsage input per insert batch in MiB and use one process.')
         memory.add_argument('--worker-max-memory-mib', type=_positive_int,
-                            help='Limit each ResourceUsage worker’s address space in MiB. '
-                                 'Excludes the parent loader and the database server.')
+                            help='Limit ResourceUsage input per insert batch in MiB for each worker.')
 
     def handle(self, *args, **options):
         memory_mib = options['max_memory_mib']
@@ -176,22 +142,23 @@ class Command(BaseCommand):
         started = time.monotonic()
         self.stdout.write(f'Loading fixture: {options["fixture"]}')
         if memory_mib is not None:
-            self.stdout.write(f'Memory ceiling: {memory_mib} MiB of address space, using one process')
+            self.stdout.write(f'ResourceUsage batch limit: {memory_mib} MiB of input, using one process')
         elif worker_memory_mib is not None:
-            self.stdout.write(f'Worker memory ceiling: {worker_memory_mib} MiB of address space per worker')
+            self.stdout.write(f'ResourceUsage batch limit: {worker_memory_mib} MiB of input per worker')
         try:
-            with tempfile.TemporaryDirectory(prefix='fastload_') as directory, _memory_ceiling(memory_mib):
+            with tempfile.TemporaryDirectory(prefix='fastload_') as directory:
                 self._load(Path(directory), options)
         except MemoryError as exc:
             raise CommandError('The loader ran out of memory. Earlier inserts may already be committed.') from exc
         self.stdout.write(self.style.SUCCESS(f'Done in {time.monotonic() - started:.1f}s'))
 
     def _load(self, directory, options):
-        capped = options['max_memory_mib'] is not None
+        memory_mib = options['max_memory_mib']
         worker_memory_mib = options['worker_max_memory_mib']
-        workers = 1 if capped else options['workers']
+        workers = 1 if memory_mib is not None else options['workers']
         only_usage = options['only_resource_usage']
-        batch_size = CAPPED_BATCH_SIZE if capped else BATCH_SIZE
+        batch_mib = memory_mib if memory_mib is not None else worker_memory_mib
+        max_batch_bytes = batch_mib * MIB if batch_mib is not None else None
         paths = [directory / f'usage_{index}.jsonl' for index in range(workers)]
         other_path = directory / 'other.jsonl'
         usage_count = other_count = 0
@@ -220,16 +187,14 @@ class Command(BaseCommand):
             return
 
         if workers == 1 and worker_memory_mib is None:
-            processed = _bulk_insert_from_file(paths[0], batch_size=batch_size)
+            processed = _bulk_insert_from_file(paths[0], max_batch_bytes=max_batch_bytes)
         else:
             connections.close_all()
-            insert = _bulk_insert_from_file
-            insert_args = ()
-            if worker_memory_mib is not None:
-                insert = _bulk_insert_with_ceiling
-                insert_args = (worker_memory_mib,)
             with ProcessPoolExecutor(max_workers=workers) as executor:
-                futures = [executor.submit(insert, path, *insert_args) for path in paths[:usage_count]]
+                futures = [
+                    executor.submit(_bulk_insert_from_file, path, max_batch_bytes=max_batch_bytes)
+                    for path in paths[:usage_count]
+                ]
                 processed = 0
                 for future in as_completed(futures):
                     try:
